@@ -1,0 +1,26 @@
+{
+  "manifestVersion": 1,
+  "rendererVersion": "2.6.0",
+  "sourceCommit": "f1b5e7a4122e9165c20b12de47ae499c94e2a9d2",
+  "defaultSchemaVersion": "2.0.0",
+  "schemas": {
+    "2.0.0": "schema/walkthrough.v2.schema.json",
+    "2.1.0": "schema/walkthrough.2.1.0.schema.json",
+    "2.2.0": "schema/walkthrough.2.2.0.schema.json",
+    "2.3.0": "schema/walkthrough.2.3.0.schema.json",
+    "2.4.0": "schema/walkthrough.2.4.0.schema.json",
+    "2.5.0": "schema/walkthrough.2.5.0.schema.json"
+  },
+  "readme": "README.md",
+  "authoringGuide": "authoring.md",
+  "assets": {
+    "js": {
+      "path": "renderer.js",
+      "integrity": "sha384-G8aHHtAAQh1Oiv2nHPbbg48vVPplZOH7Vho7gqWh6Xj0wxWd7KpO18D1RN34rdkv"
+    },
+    "css": {
+      "path": "renderer.css",
+      "integrity": "sha384-ciWiI38mSx8JOw66mNV+8PL3k9F2qOOlU1bKXPA85MdNYZD6j5sY51sxU+y0gpMg"
+    }
+  }
+}
