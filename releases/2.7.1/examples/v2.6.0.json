@@ -1,0 +1,632 @@
+{
+  "schemaVersion": "2.6.0",
+  "title": "Reopening a review case",
+  "lead": "A synthetic walkthrough of two rules that share the same start and reach different outcomes.",
+  "changes": [
+    "Before rejects a reopened case at the gate.",
+    "After reviews the reopened case instead of rejecting it.",
+    "A stopped path stays on its rejection card."
+  ],
+  "references": [
+    {
+      "label": "Scenario",
+      "value": "Synthetic reopen comparison"
+    },
+    {
+      "label": "Timebase",
+      "value": "36,000 ms of authored Playback; no wall-clock inference"
+    }
+  ],
+  "sections": [
+    {
+      "id": "reopen-flow",
+      "type": "story-figure",
+      "title": "Detailed reopen flow",
+      "reason": "Inspect the retained flow with its own chapter selection.",
+      "figure": {
+        "id": "reopen-journey",
+        "kind": "flow",
+        "title": "Reopen journey",
+        "description": "Two authored runs share the opening and then diverge at the reopen gate.",
+        "claim": "After can reach review without restarting the stopped Before path.",
+        "qualification": "Synthetic scenario; the timeline, paths and outcomes are illustrative, not execution evidence.",
+        "references": [
+          {
+            "label": "Scenario clock",
+            "value": "Authored readout, not playback elapsed time"
+          }
+        ],
+        "places": [
+          {
+            "id": "entry",
+            "label": "Request desk"
+          },
+          {
+            "id": "reopen",
+            "label": "Reopen gate"
+          },
+          {
+            "id": "rejected",
+            "label": "Rejected"
+          },
+          {
+            "id": "accepted",
+            "label": "Reopened"
+          },
+          {
+            "id": "review",
+            "label": "Review"
+          },
+          {
+            "id": "complete",
+            "label": "Completed"
+          }
+        ],
+        "links": [
+          {
+            "id": "reopen-case",
+            "from": "entry",
+            "to": "reopen",
+            "label": "Ask to reopen"
+          },
+          {
+            "id": "reject-case",
+            "from": "reopen",
+            "to": "rejected",
+            "label": "Old rule: reject"
+          },
+          {
+            "id": "accept-case",
+            "from": "reopen",
+            "to": "accepted",
+            "label": "New rule: allow"
+          },
+          {
+            "id": "review-case",
+            "from": "accepted",
+            "to": "review",
+            "label": "Send to review"
+          },
+          {
+            "id": "finish-case",
+            "from": "review",
+            "to": "complete",
+            "label": "Finish review"
+          }
+        ],
+        "tokens": [
+          {
+            "id": "before",
+            "label": "Before"
+          },
+          {
+            "id": "after",
+            "label": "After"
+          }
+        ],
+        "beats": [
+          {
+            "id": "received",
+            "title": "One case, two rules",
+            "explanation": "A closed review case gets a reopen request. Follow it twice: under the old rule (Before) and under the new rule (After).",
+            "positions": [
+              {
+                "token": "before",
+                "at": "entry"
+              },
+              {
+                "token": "after",
+                "at": "entry"
+              }
+            ]
+          },
+          {
+            "id": "reopen",
+            "title": "Both reach the reopen gate",
+            "explanation": "Both runs take the same path to the gate. Nothing differs yet.",
+            "positions": [
+              {
+                "token": "before",
+                "at": "reopen",
+                "via": "reopen-case"
+              },
+              {
+                "token": "after",
+                "at": "reopen",
+                "via": "reopen-case"
+              }
+            ]
+          },
+          {
+            "id": "decide",
+            "title": "The gate decides",
+            "explanation": "The old rule rejects the request. The new rule allows it, and the case is open again.",
+            "positions": [
+              {
+                "token": "before",
+                "at": "rejected",
+                "via": "reject-case"
+              },
+              {
+                "token": "after",
+                "at": "accepted",
+                "via": "accept-case"
+              }
+            ]
+          },
+          {
+            "id": "inspect",
+            "title": "After goes to review",
+            "explanation": "Before stays rejected. After carries the reopened case into review.",
+            "positions": [
+              {
+                "token": "before",
+                "at": "rejected"
+              },
+              {
+                "token": "after",
+                "at": "review",
+                "via": "review-case"
+              }
+            ]
+          },
+          {
+            "id": "complete",
+            "title": "After completes",
+            "explanation": "The review finishes. After ends as completed. Before never got past the gate.",
+            "positions": [
+              {
+                "token": "before",
+                "at": "rejected"
+              },
+              {
+                "token": "after",
+                "at": "complete",
+                "via": "finish-case"
+              }
+            ]
+          },
+          {
+            "id": "hold",
+            "title": "Same request, two outcomes",
+            "explanation": "Old rule: rejected at the gate. New rule: reviewed and completed.",
+            "positions": [
+              {
+                "token": "before",
+                "at": "rejected"
+              },
+              {
+                "token": "after",
+                "at": "complete"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "reopen-trace",
+      "type": "trace-diff",
+      "title": "TraceDiff for reopening",
+      "reason": "Compare the two authored rules at the reopen gate.",
+      "before": {
+        "kind": "flowchart",
+        "source": "flowchart LR\nEntry[Request desk] --> Reopen[Reopen]\nReopen --> Rejected[Rejection]",
+        "description": "Before: the gate rejects the reopen request.",
+        "steps": ["Request reaches Reopen.", "The gate stops the request."],
+        "nodeChanges": [],
+        "edgeChanges": [],
+        "initialFocus": {
+          "kind": "node",
+          "node": "Reopen"
+        }
+      },
+      "after": {
+        "kind": "flowchart",
+        "source": "flowchart LR\nEntry[Request desk] --> Reopen[Reopen]\nReopen --> Review[Review]\nReview --> Complete[Completion]",
+        "description": "After: the gate sends the reopened case for review.",
+        "steps": ["Request reaches Reopen.", "Review can complete the case."],
+        "nodeChanges": [],
+        "edgeChanges": [],
+        "initialFocus": {
+          "kind": "node",
+          "node": "Reopen"
+        }
+      }
+    },
+    {
+      "id": "reopen-tour",
+      "type": "tour",
+      "title": "Reopen comparison",
+      "reason": "Review the flow and the authored diagram sources.",
+      "chapters": [
+        {
+          "id": "flow",
+          "title": "Inspect the paths",
+          "body": "Compare the rejected and completed paths in the detailed flow.",
+          "target": "reopen-flow"
+        },
+        {
+          "id": "diagram",
+          "title": "Read the rules",
+          "body": "Compare the authored diagram sources.",
+          "target": "reopen-trace"
+        }
+      ]
+    }
+  ],
+  "story": {
+    "stops": [
+      {
+        "section": "reopen-flow",
+        "title": "Detailed reopen flow",
+        "takeaway": "Inspect the retained flow with its own chapter selection.",
+        "inspections": [
+          {
+            "section": "reopen-flow",
+            "label": "Inspect the detailed flow"
+          }
+        ],
+        "visual": {
+          "type": "figure",
+          "label": "Independent detailed flow",
+          "section": "reopen-flow"
+        }
+      },
+      {
+        "section": "reopen-trace",
+        "title": "TraceDiff for reopening",
+        "takeaway": "Compare the two authored rules at the reopen gate.",
+        "inspections": [
+          {
+            "section": "reopen-trace",
+            "label": "Inspect tracediff for reopening"
+          }
+        ]
+      }
+    ]
+  },
+  "evidence": {
+    "runs": [
+      {
+        "id": "run:dddddddddddddddddddddddddddddddd",
+        "planDigest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "state": "incomplete",
+        "sourceIdentities": [
+          {
+            "id": "source:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc:after",
+            "commit": "synthetic-reopen-example"
+          }
+        ],
+        "excludedInputs": ["No runtime capture was performed."],
+        "tools": []
+      }
+    ],
+    "artifacts": [
+      {
+        "id": "artifact:dddddddddddddddddddddddddddddddd:notes:0:70",
+        "run": "run:dddddddddddddddddddddddddddddddd",
+        "role": "authored",
+        "originDigest": "e29f79cdf665a78a2ef039ee1410f2e85574b2689188022f5b45ed9b120bbba7",
+        "selectedDigest": "e29f79cdf665a78a2ef039ee1410f2e85574b2689188022f5b45ed9b120bbba7",
+        "startByte": 0,
+        "endByte": 70,
+        "body": "Authored scenario notes. No review case or runtime path was executed.\n",
+        "check": "matched",
+        "captureExtent": "complete",
+        "selectionCoversBody": true,
+        "sourceIdentities": [
+          "source:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc:after"
+        ],
+        "attribution": "mapped",
+        "inputs": [],
+        "scopeId": "reopen-review"
+      }
+    ],
+    "claims": [
+      {
+        "id": "claim:reopen-context",
+        "text": "The flow is a synthetic comparison of two authored rules.",
+        "sourceIdentity": "source:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc:after",
+        "scopeId": "reopen-review",
+        "target": { "section": "reopen-flow" }
+      }
+    ],
+    "links": [
+      {
+        "artifact": "artifact:dddddddddddddddddddddddddddddddd:notes:0:70",
+        "claim": "claim:reopen-context",
+        "relation": "context"
+      }
+    ]
+  },
+  "animatedOverview": {
+    "title": "Before and After reopening",
+    "durationMs": 36000,
+    "layout": "split",
+    "chapters": [
+      {
+        "id": "received",
+        "atMs": 0,
+        "title": "One case, two rules",
+        "text": "A closed review case gets a reopen request. Follow it twice: under the old rule (Before) and under the new rule (After)."
+      },
+      {
+        "id": "reopen",
+        "atMs": 4500,
+        "title": "Both reach the reopen gate",
+        "text": "Both runs take the same path to the gate. Nothing differs yet."
+      },
+      {
+        "id": "decide",
+        "atMs": 11000,
+        "title": "The gate decides",
+        "text": "The old rule rejects the request. The new rule allows it, and the case is open again."
+      },
+      {
+        "id": "inspect",
+        "atMs": 17300,
+        "title": "After goes to review",
+        "text": "Before stays rejected. After carries the reopened case into review."
+      },
+      {
+        "id": "complete",
+        "atMs": 24500,
+        "title": "After completes",
+        "text": "The review finishes. After ends as completed. Before never got past the gate."
+      },
+      {
+        "id": "hold",
+        "atMs": 31200,
+        "title": "Same request, two outcomes",
+        "text": "Old rule: rejected at the gate. New rule: reviewed and completed."
+      }
+    ],
+    "tracks": [
+      {
+        "id": "clock",
+        "type": "state",
+        "values": [
+          {
+            "id": "opening",
+            "label": "20:55"
+          },
+          {
+            "id": "reopening",
+            "label": "21:00",
+            "text": "The authored scenario time holds across the gate check."
+          },
+          {
+            "id": "reviewing",
+            "label": "21:05"
+          },
+          {
+            "id": "done",
+            "label": "21:10"
+          }
+        ],
+        "cues": [
+          {
+            "atMs": 0,
+            "value": "opening"
+          },
+          {
+            "atMs": 4500,
+            "value": "reopening"
+          },
+          {
+            "atMs": 17300,
+            "value": "reviewing"
+          },
+          {
+            "atMs": 24500,
+            "value": "done"
+          }
+        ]
+      },
+      {
+        "id": "milestones",
+        "type": "state",
+        "values": [
+          {
+            "id": "received",
+            "label": "Request",
+            "tone": "neutral"
+          },
+          {
+            "id": "reopen",
+            "label": "Reopen",
+            "tone": "accent"
+          },
+          {
+            "id": "decide",
+            "label": "Divergence",
+            "tone": "warning"
+          },
+          {
+            "id": "inspect",
+            "label": "Review",
+            "tone": "accent"
+          },
+          {
+            "id": "complete",
+            "label": "Completion",
+            "tone": "success"
+          },
+          {
+            "id": "hold",
+            "label": "Outcomes",
+            "tone": "neutral"
+          }
+        ],
+        "cues": [
+          {
+            "atMs": 0,
+            "value": "received"
+          },
+          {
+            "atMs": 4500,
+            "value": "reopen"
+          },
+          {
+            "atMs": 11000,
+            "value": "decide"
+          },
+          {
+            "atMs": 17300,
+            "value": "inspect"
+          },
+          {
+            "atMs": 24500,
+            "value": "complete"
+          },
+          {
+            "atMs": 31200,
+            "value": "hold"
+          }
+        ]
+      },
+      {
+        "id": "before",
+        "type": "state",
+        "values": [
+          {
+            "id": "ready",
+            "label": "Awaiting decision",
+            "text": "Both runs are still at the shared gate."
+          },
+          {
+            "id": "blocked",
+            "label": "Rejected",
+            "tone": "warning",
+            "text": "The old rule rejects the reopen request at the gate."
+          }
+        ],
+        "cues": [
+          {
+            "atMs": 0,
+            "value": "ready"
+          },
+          {
+            "atMs": 12400,
+            "value": "blocked"
+          }
+        ]
+      },
+      {
+        "id": "after",
+        "type": "state",
+        "values": [
+          {
+            "id": "ready",
+            "label": "Awaiting decision"
+          },
+          {
+            "id": "reopened",
+            "label": "Reopened",
+            "text": "The new rule allows the reopen request."
+          },
+          {
+            "id": "under-review",
+            "label": "In review",
+            "text": "The reopened case is in review."
+          },
+          {
+            "id": "done",
+            "label": "Completed",
+            "tone": "success",
+            "text": "The review completes the reopened case."
+          }
+        ],
+        "cues": [
+          {
+            "atMs": 0,
+            "value": "ready"
+          },
+          {
+            "atMs": 13800,
+            "value": "reopened"
+          },
+          {
+            "atMs": 18700,
+            "value": "under-review"
+          },
+          {
+            "atMs": 25900,
+            "value": "done"
+          }
+        ]
+      },
+      {
+        "id": "review-progress",
+        "type": "progress",
+        "interpolation": "step",
+        "cues": [
+          {
+            "atMs": 0,
+            "percent": 0
+          },
+          {
+            "atMs": 13800,
+            "percent": 25
+          },
+          {
+            "atMs": 18700,
+            "percent": 60
+          },
+          {
+            "atMs": 25900,
+            "percent": 100
+          }
+        ]
+      }
+    ],
+    "blocks": [
+      {
+        "id": "flow",
+        "type": "flow",
+        "section": "reopen-flow",
+        "terminals": [
+          {
+            "token": "before",
+            "beat": "decide",
+            "outcome": "stopped",
+            "label": "Reopen rejected"
+          },
+          {
+            "token": "after",
+            "beat": "complete",
+            "outcome": "completed",
+            "label": "Review complete"
+          }
+        ]
+      },
+      {
+        "id": "clock",
+        "type": "readout",
+        "label": "Scenario time",
+        "track": "clock"
+      },
+      {
+        "id": "milestones",
+        "type": "milestones",
+        "label": "Reopen milestones",
+        "track": "milestones",
+        "variant": "bands"
+      },
+      {
+        "id": "before",
+        "type": "status",
+        "label": "Before rule",
+        "track": "before"
+      },
+      {
+        "id": "after",
+        "type": "status",
+        "label": "After rule",
+        "track": "after",
+        "progressTrack": "review-progress"
+      }
+    ]
+  }
+}
