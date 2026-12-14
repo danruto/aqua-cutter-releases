@@ -1,0 +1,54 @@
+{
+  "1.0.0": {
+    "commit": "af2b98c4c19a0842c4ef8fe4f18c4ee593fa7b91",
+    "manifest": "6d8ec10db485754e5c5588fc13d7d990002aa3bc7eab43a728d349752aa2c11a"
+  },
+  "1.2.0": {
+    "commit": "2b17984fb5e341ad030b448e1fce0fa64a0b4c5f",
+    "manifest": "89b9bb24db0ec63db553cfa8eed8d287f2807047931e1de0ce75d42975f3da8c"
+  },
+  "1.2.1": {
+    "commit": "97d14425cf6fffdaca89ee42dda9c3e3505d37b8",
+    "manifest": "4aa47ad4a0908f0249afd95b2bdf15294ca066af6416beba37fd0fd33f55cb37"
+  },
+  "2.0.0": {
+    "commit": "8ffcf66cf9eb9547d8c968c09d49f41ed64f248a",
+    "manifest": "f14456afa8c97acb0e0f9ea882de9aa99eaa493f7eac6c21f58ea440e1785233"
+  },
+  "2.1.0": {
+    "commit": "e292750be4aefe1ec3990a1441de585814c33c08",
+    "manifest": "72c65f8b8a625cf828f7b840d7dd3dc6d85628e9c4987324e0206ceaca266338"
+  },
+  "2.2.0": {
+    "commit": "3661489cd98108d2d8dd87668d0ff85949000312",
+    "manifest": "f0481b8b2c9a2acc4297652a2c4046b62501ed4489cd8c61d27d18c685310de4"
+  },
+  "2.3.0": {
+    "commit": "208aed2f6a4f6d7eae5fcec7cce42ccdfc2516e1",
+    "manifest": "2336844a9fd418fb7994fd444dc2a4c5c522b03d86e2a73f1750327d7896705e"
+  },
+  "2.4.0": {
+    "commit": "2a9cc567f97a202168d936012facedc09166a820",
+    "manifest": "e369a7aeb7cf1d3e20259432823ace1f636cb45ff9acb1d2a314d13974f30c10"
+  },
+  "2.4.1": {
+    "commit": "8ebfe5b89d7b773c776fa4ec044025697b1de31c",
+    "manifest": "3a210b5e5ec3df4a8b317f31eb4dc3179a4ea32c47b821930b3865ac80947c5b"
+  },
+  "2.5.0": {
+    "commit": "685a4a4bc15b4c0dcabcc63dfde1aeb001dc5ea2",
+    "manifest": "1a0ade62dee37f29712ffe426421459d6675aafb1bd0fa9578e276591d680d1b"
+  },
+  "2.6.0": {
+    "commit": "355e78f6484ca88049d6f62c6095961ae85bc1dc",
+    "manifest": "8d63797b0c6071dbbdc75d380ca03fa21d57a85c7cf025acfa1fed4009e01b14"
+  },
+  "2.7.0": {
+    "commit": "c940429b887c97d17efa289529f57c25db31c47c",
+    "manifest": "5d5f268d8145bd5fd1d8c00763bd4e28152c7b718a6ef25bdf167e7ee54a192e"
+  },
+  "2.7.1": {
+    "commit": "a3f02d9b6fdb0f159f7c8015ef628439fc2a0e0d",
+    "manifest": "eba8218033bd7fdcaa2a9692eaaf724c676d7ce5dd78f9ea6854a362d423ff22"
+  }
+}
