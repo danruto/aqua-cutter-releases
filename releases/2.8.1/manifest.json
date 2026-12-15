@@ -1,0 +1,35 @@
+{
+  "manifestVersion": 1,
+  "rendererVersion": "2.8.1",
+  "sourceCommit": "ade22dc45fdee59d314bcaea2c0d7d6e7e609181",
+  "defaultSchemaVersion": "2.0.0",
+  "schemas": {
+    "2.0.0": "schema/walkthrough.v2.schema.json",
+    "2.1.0": "schema/walkthrough.2.1.0.schema.json",
+    "2.2.0": "schema/walkthrough.2.2.0.schema.json",
+    "2.3.0": "schema/walkthrough.2.3.0.schema.json",
+    "2.4.0": "schema/walkthrough.2.4.0.schema.json",
+    "2.5.0": "schema/walkthrough.2.5.0.schema.json",
+    "2.6.0": "schema/walkthrough.2.6.0.schema.json",
+    "2.7.0": "schema/walkthrough.2.7.0.schema.json",
+    "2.8.0": "schema/walkthrough.2.8.0.schema.json",
+    "2.9.0": "schema/walkthrough.2.9.0.schema.json"
+  },
+  "readme": "README.md",
+  "authoringGuide": "authoring.md",
+  "authoringSkill": {
+    "entryPoint": "skills/aqua-cutter/SKILL.md",
+    "guide": "skills/SKILL.md",
+    "capabilities": "skills/capabilities.json"
+  },
+  "assets": {
+    "js": {
+      "path": "renderer.js",
+      "integrity": "sha384-1yWerb0ofIrDBlMsUR2FS5pXvuw2YJcFMNKeDD3ZfdOtz6cWy9g13m6JaBXBlRvg"
+    },
+    "css": {
+      "path": "renderer.css",
+      "integrity": "sha384-qCUPJCMqueXsumSd8LSPMSmprk0KEyf+26K0SbnRNc26J+edzpfJKwqmz6SP+eZu"
+    }
+  }
+}

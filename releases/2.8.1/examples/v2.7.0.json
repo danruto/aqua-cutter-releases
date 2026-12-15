@@ -1,0 +1,687 @@
+{
+  "schemaVersion": "2.7.0",
+  "title": "Reopen a task without moving its deadline",
+  "lead": "An expired work deadline no longer blocks model discovery on reopen. Dispatch keeps the original deadline, and the first close still determines lateness.",
+  "changes": [
+    "Work is due at 19:00 and the customer due time is 20:00. Neither moves.",
+    "After the 21:00 reopen, only discovery gets a new window. It runs until 02:00 the next day in this example.",
+    "The 19:40 first close still counts after a second finish at 22:00."
+  ],
+  "references": [
+    {
+      "label": "Basis",
+      "value": "Worked example adapted from the reopen deadline walkthrough. The hours illustrate the rule, not an observed run."
+    },
+    {
+      "label": "Discovery and dispatch",
+      "value": "src/workflows/task/deadline.ts; src/workflows/task/analysis-submit.ts"
+    },
+    {
+      "label": "First close and reporting",
+      "value": "src/workflows/task/completion.ts; src/workflows/task/observations/event.ts"
+    }
+  ],
+  "story": {
+    "stops": [
+      {
+        "section": "reopen-journey",
+        "title": "Watch the two reopen paths",
+        "takeaway": "Reopening gives discovery a new window, not the order a new deadline.",
+        "inspections": [
+          {
+            "section": "reopen-journey",
+            "label": "Inspect the full journey"
+          },
+          {
+            "section": "discovery-change",
+            "label": "Compare the discovery guards"
+          }
+        ]
+      }
+    ]
+  },
+  "sections": [
+    {
+      "id": "reopen-journey",
+      "type": "story-figure",
+      "title": "Reopen without resetting the deadline",
+      "reason": "Follow the original order through the old refusal and the reopened discovery path.",
+      "figure": {
+        "id": "reopen-journey",
+        "kind": "flow",
+        "title": "Reopen without resetting the deadline",
+        "description": "Follow the original order through the old refusal and the reopened discovery path.",
+        "claim": "Reopening gives discovery a new window, not the order a new deadline.",
+        "qualification": "Worked example, not a live run. The chapter order explains the change; it is not a timestamp order.",
+        "references": [
+          {
+            "label": "Basis",
+            "value": "Worked example adapted from the reopen deadline walkthrough. The hours illustrate the rule, not an observed run."
+          },
+          {
+            "label": "Discovery and dispatch",
+            "value": "src/workflows/task/deadline.ts; src/workflows/task/analysis-submit.ts"
+          },
+          {
+            "label": "First close and reporting",
+            "value": "src/workflows/task/completion.ts; src/workflows/task/observations/event.ts"
+          }
+        ],
+        "places": [
+          {
+            "id": "order",
+            "label": "Original order"
+          },
+          {
+            "id": "reopen",
+            "label": "Same 21:00 reopen"
+          },
+          {
+            "id": "blocked",
+            "label": "Legacy stops · Cannot model"
+          },
+          {
+            "id": "discovery",
+            "label": "Fix · Reopen discovery window"
+          },
+          {
+            "id": "lookup",
+            "label": "Model lookup"
+          },
+          {
+            "id": "dispatch",
+            "label": "New work item"
+          },
+          {
+            "id": "first-close",
+            "label": "First close"
+          },
+          {
+            "id": "reporting",
+            "label": "Lateness reporting"
+          }
+        ],
+        "links": [
+          {
+            "id": "reopen-order",
+            "from": "order",
+            "to": "reopen",
+            "label": "Support reopens"
+          },
+          {
+            "id": "expired",
+            "from": "reopen",
+            "to": "blocked",
+            "label": "Legacy · 19:00 deadline expired"
+          },
+          {
+            "id": "new-budget",
+            "from": "reopen",
+            "to": "discovery",
+            "label": "Updated rule · New window"
+          },
+          {
+            "id": "lookup-model",
+            "from": "discovery",
+            "to": "lookup",
+            "label": "Discovery only · Until 02:00"
+          },
+          {
+            "id": "original-dispatch",
+            "from": "lookup",
+            "to": "dispatch",
+            "label": "Keep the 19:00 deadline"
+          },
+          {
+            "id": "first-close-report",
+            "from": "first-close",
+            "to": "reporting",
+            "label": "Compare first close"
+          },
+          {
+            "id": "finish",
+            "from": "dispatch",
+            "to": "reporting",
+            "label": "Finish at 22:00"
+          }
+        ],
+        "tokens": [
+          {
+            "id": "before",
+            "label": "Before"
+          },
+          {
+            "id": "after",
+            "label": "After"
+          },
+          {
+            "id": "first-close",
+            "label": "First-close record"
+          }
+        ],
+        "beats": [
+          {
+            "id": "order",
+            "title": "Start with the original order",
+            "explanation": "An order arrives at 14:00. A six-hour contract with a one-hour holdback gives work until 19:00 and a customer due time of 20:00.",
+            "positions": [
+              {
+                "token": "before",
+                "at": "order"
+              },
+              {
+                "token": "after",
+                "at": "order"
+              },
+              {
+                "token": "first-close",
+                "at": null
+              }
+            ]
+          },
+          {
+            "id": "guard",
+            "title": "The old guard uses the original deadline",
+            "explanation": "Support reopens the task at 21:00. The old rule still gives discovery the 19:00 work deadline.",
+            "positions": [
+              {
+                "token": "before",
+                "at": "reopen",
+                "via": "reopen-order"
+              },
+              {
+                "token": "after",
+                "at": "reopen",
+                "via": "reopen-order"
+              },
+              {
+                "token": "first-close",
+                "at": null
+              }
+            ]
+          },
+          {
+            "id": "stopped",
+            "title": "The reopen stops before discovery",
+            "explanation": "The deadline has passed. The guard returns “cannot model” before the first lookup. It submits no new work item.",
+            "positions": [
+              {
+                "token": "before",
+                "at": "blocked",
+                "via": "expired"
+              },
+              {
+                "token": "after",
+                "at": "reopen"
+              },
+              {
+                "token": "first-close",
+                "at": null
+              }
+            ]
+          },
+          {
+            "id": "reopen",
+            "title": "Same reopen, updated rule",
+            "explanation": "Now follow the same 21:00 support action under the updated rule. Only discovery gets a new window; both original deadlines stay fixed.",
+            "positions": [
+              {
+                "token": "before",
+                "at": "blocked"
+              },
+              {
+                "token": "after",
+                "at": "discovery",
+                "via": "new-budget"
+              },
+              {
+                "token": "first-close",
+                "at": null
+              }
+            ]
+          },
+          {
+            "id": "discovery",
+            "title": "Give discovery five hours",
+            "explanation": "Only discovery gets a fresh window. The original five-hour work allowance now runs from 21:00 to 02:00 the next day.",
+            "positions": [
+              {
+                "token": "before",
+                "at": "blocked"
+              },
+              {
+                "token": "after",
+                "at": "lookup",
+                "via": "lookup-model"
+              },
+              {
+                "token": "first-close",
+                "at": null
+              }
+            ]
+          },
+          {
+            "id": "dispatch",
+            "title": "Send dispatch the original deadline",
+            "explanation": "Discovery succeeds in this example. The new work item still carries the original 19:00 work deadline.",
+            "positions": [
+              {
+                "token": "before",
+                "at": "blocked"
+              },
+              {
+                "token": "after",
+                "at": "dispatch",
+                "via": "original-dispatch"
+              },
+              {
+                "token": "first-close",
+                "at": null
+              }
+            ]
+          },
+          {
+            "id": "first-close",
+            "title": "Keep the first close for reporting",
+            "explanation": "The task first closed at 19:40, before the 20:00 customer due time. A settled problem would also count as a first close.",
+            "positions": [
+              {
+                "token": "before",
+                "at": "blocked"
+              },
+              {
+                "token": "after",
+                "at": "dispatch"
+              },
+              {
+                "token": "first-close",
+                "at": "first-close"
+              }
+            ]
+          },
+          {
+            "id": "finish",
+            "title": "Reopen without resetting the deadline",
+            "explanation": "The reopened run finishes at 22:00. The first close still counts for lateness. The full cycle runs from 14:00 to 22:00.",
+            "positions": [
+              {
+                "token": "before",
+                "at": "blocked"
+              },
+              {
+                "token": "after",
+                "at": "reporting",
+                "via": "finish"
+              },
+              {
+                "token": "first-close",
+                "at": "reporting",
+                "via": "first-close-report"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "discovery-change",
+      "type": "trace-diff",
+      "title": "What changes at the discovery guard",
+      "reason": "Compare the old refusal with the bounded retry window.",
+      "before": {
+        "kind": "flowchart",
+        "source": "flowchart LR\nReopen[Reopen] -->|Original deadline| Guard[Discovery guard]\nGuard -->|Expired| Block[Cannot model]",
+        "description": "The original deadline has passed, so the guard stops before the first lookup.",
+        "steps": [
+          "Reopen the task.",
+          "Pass the original work deadline to discovery.",
+          "Stop before the lookup."
+        ],
+        "nodeChanges": [{ "node": "Guard", "status": "same" }],
+        "edgeChanges": []
+      },
+      "after": {
+        "kind": "flowchart",
+        "source": "flowchart LR\nReopen[Reopen] --> Window[New discovery window]\nWindow --> Guard[Discovery guard]\nGuard -->|Budget remains| Lookup[Look up the model]\nLookup -->|Original deadline| Dispatch[Submit work item]",
+        "description": "Only model discovery receives a new window. Dispatch uses the original deadline.",
+        "steps": [
+          "Reopen the task.",
+          "Calculate the new discovery window.",
+          "When discovery succeeds, dispatch with the original deadline."
+        ],
+        "nodeChanges": [{ "node": "Window", "status": "added" }],
+        "edgeChanges": []
+      }
+    }
+  ],
+  "animatedOverview": {
+    "title": "Reopen a task without moving its deadline",
+    "layout": "composed",
+    "frame": "top",
+    "stage": ["clock", "path"],
+    "blocks": [
+      {
+        "id": "path",
+        "type": "route",
+        "title": "What happens to the reopened task",
+        "nodes": [
+          {
+            "id": "closed",
+            "label": "Task closes",
+            "note": "19:40",
+            "lane": 1,
+            "step": 0
+          },
+          {
+            "id": "reopen",
+            "label": "Support reopens",
+            "note": "21:00",
+            "lane": 1,
+            "step": 1
+          },
+          {
+            "id": "window",
+            "label": "Discovery window",
+            "note": "21:00 → 02:00",
+            "lane": 2,
+            "step": 2,
+            "tone": "accent",
+            "tag": "New in this change",
+            "appear": "fix"
+          },
+          {
+            "id": "guard",
+            "label": "Discovery guard",
+            "note": {
+              "guard": "Checks 19:00 · expired",
+              "fix": "Checks the window · open"
+            },
+            "lane": 1,
+            "step": 3
+          },
+          {
+            "id": "stop",
+            "label": "Cannot model",
+            "note": "No lookup · no work item",
+            "lane": 0,
+            "step": 4,
+            "tone": "stopped",
+            "tag": "Legacy stops here",
+            "appear": "stopped"
+          },
+          {
+            "id": "lookup",
+            "label": "Model lookup",
+            "lane": 2,
+            "step": 4,
+            "appear": "fix"
+          },
+          {
+            "id": "item",
+            "label": "New work item",
+            "note": {
+              "fix": "Deadline 19:00",
+              "item": "Deadline 19:00 · unchanged"
+            },
+            "lane": 2,
+            "step": 5,
+            "appear": "fix"
+          },
+          {
+            "id": "done",
+            "label": "Closed again",
+            "note": "22:00",
+            "lane": 2,
+            "step": 6,
+            "tone": "success",
+            "appear": "fix"
+          }
+        ],
+        "subjects": [
+          {
+            "id": "old",
+            "label": "Old rule",
+            "tone": "stopped",
+            "appear": "closed",
+            "at": {
+              "closed": "closed",
+              "reopen": "reopen",
+              "guard": "guard",
+              "stopped": "stop"
+            },
+            "recede": "fix"
+          },
+          {
+            "id": "new",
+            "label": "New rule",
+            "tone": "accent",
+            "appear": "fix",
+            "enter": "closed",
+            "at": {
+              "fix": "window",
+              "lookup": "lookup",
+              "item": "item",
+              "done": "done"
+            }
+          }
+        ],
+        "links": [
+          {
+            "id": "e-reopen",
+            "from": "closed",
+            "to": "reopen"
+          },
+          {
+            "id": "e-old-input",
+            "from": "reopen",
+            "to": "guard",
+            "label": "Passes the 19:00 deadline",
+            "recede": "fix"
+          },
+          {
+            "id": "e-expired",
+            "from": "guard",
+            "to": "stop",
+            "label": "Expired",
+            "appear": "stopped",
+            "recede": "fix"
+          },
+          {
+            "id": "e-new-window",
+            "from": "reopen",
+            "to": "window",
+            "label": "Starts a new window",
+            "appear": "fix"
+          },
+          {
+            "id": "e-new-input",
+            "from": "window",
+            "to": "guard",
+            "label": "Passes the window",
+            "appear": "fix"
+          },
+          {
+            "id": "e-open",
+            "from": "guard",
+            "to": "lookup",
+            "label": "Time remains",
+            "appear": "fix"
+          },
+          {
+            "id": "e-dispatch",
+            "from": "lookup",
+            "to": "item",
+            "label": "Original deadline",
+            "appear": "fix"
+          },
+          {
+            "id": "e-finish",
+            "from": "item",
+            "to": "done",
+            "appear": "fix"
+          }
+        ]
+      },
+      {
+        "id": "clock",
+        "type": "timeline",
+        "title": "Scenario clock",
+        "axis": {
+          "start": 840,
+          "end": 1560,
+          "format": "clock",
+          "note": "To scale · 14:00 to 02:00 the next day"
+        },
+        "markers": [
+          {
+            "id": "m-order",
+            "at": 840,
+            "label": "Order arrives",
+            "kind": "event"
+          },
+          {
+            "id": "m-work",
+            "at": 1140,
+            "label": "Work deadline",
+            "kind": "fixed"
+          },
+          {
+            "id": "m-close",
+            "at": 1180,
+            "label": "First close",
+            "kind": "event",
+            "appear": "closed"
+          },
+          {
+            "id": "m-due",
+            "at": 1200,
+            "label": "Customer due",
+            "kind": "fixed"
+          },
+          {
+            "id": "m-reopen",
+            "at": 1260,
+            "label": "Reopen",
+            "kind": "event",
+            "appear": "reopen"
+          },
+          {
+            "id": "m-done",
+            "at": 1320,
+            "label": "Closed again",
+            "kind": "event",
+            "appear": "done"
+          }
+        ],
+        "spans": [
+          {
+            "id": "s-work",
+            "start": 840,
+            "end": 1140,
+            "label": "Original work window",
+            "tone": "quiet"
+          },
+          {
+            "id": "s-discovery",
+            "start": 1260,
+            "end": 1560,
+            "label": "Discovery window · new",
+            "tone": "accent",
+            "appear": "window"
+          }
+        ],
+        "now": {
+          "order": 840,
+          "closed": 1180,
+          "reopen": 1260,
+          "done": 1320
+        },
+        "nowLabel": {
+          "order": "14:00",
+          "closed": "19:40",
+          "reopen": "21:00",
+          "done": "22:00"
+        }
+      }
+    ],
+    "chapters": [
+      {
+        "id": "order",
+        "title": "An order arrives at 14:00",
+        "text": "Work must finish by 19:00. The customer is due the result at 20:00. Neither time moves in this change.",
+        "focus": "clock",
+        "mark": ["m-work", "m-due"]
+      },
+      {
+        "id": "closed",
+        "title": "The task closes at 19:40",
+        "text": "That is before the 20:00 due time, so the task is on time. Lateness reporting keeps this first close.",
+        "focus": "clock",
+        "mark": ["m-close"]
+      },
+      {
+        "id": "reopen",
+        "title": "Support reopens it at 21:00",
+        "text": "Both deadlines have now passed. The reopened task needs a new model discovery.",
+        "focus": "path",
+        "mark": ["reopen"]
+      },
+      {
+        "id": "guard",
+        "title": "The old guard checks the 19:00 deadline",
+        "text": "Before this change, discovery received the original work deadline. At 21:00 that deadline has expired.",
+        "focus": "path",
+        "mark": ["e-old-input", "guard"]
+      },
+      {
+        "id": "stopped",
+        "title": "Legacy stops here",
+        "text": "The guard returns “cannot model” before the first lookup. No new work item is submitted.",
+        "focus": "path",
+        "mark": ["stop", "e-expired"]
+      },
+      {
+        "id": "fix",
+        "title": "The fix: the same reopen starts a discovery window",
+        "text": "The reopen now gives discovery its own window. The guard checks that window instead of the expired deadline.",
+        "focus": "path",
+        "mark": ["window", "e-new-window", "e-new-input"]
+      },
+      {
+        "id": "window",
+        "title": "Discovery gets five hours",
+        "text": "The window runs from 21:00 to 02:00 the next day. It is for discovery only. The 19:00 and 20:00 deadlines stay where they were.",
+        "focus": "clock",
+        "mark": ["s-discovery", "m-work", "m-due"]
+      },
+      {
+        "id": "lookup",
+        "title": "The guard lets discovery run",
+        "text": "Time remains in the window, so the model lookup goes ahead. This is where the outcome changes.",
+        "focus": "path",
+        "mark": ["guard", "e-open", "lookup"]
+      },
+      {
+        "id": "item",
+        "title": "Dispatch keeps the original deadline",
+        "text": "Discovery succeeds in this example. The new work item still carries the 19:00 work deadline, not the window.",
+        "focus": "path",
+        "mark": ["item", "e-dispatch"]
+      },
+      {
+        "id": "done",
+        "title": "The task closes again at 22:00",
+        "text": "Under the old rule the task stayed at “cannot model”. Under the new rule it completes.",
+        "focus": "path",
+        "mark": ["done"]
+      },
+      {
+        "id": "late",
+        "title": "Lateness still uses the first close",
+        "text": "Reporting compares the 19:40 first close with the 20:00 due time. The second close at 22:00 does not make the task late.",
+        "focus": "clock",
+        "mark": ["m-close", "m-due"]
+      }
+    ]
+  }
+}

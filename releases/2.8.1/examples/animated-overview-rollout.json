@@ -1,0 +1,171 @@
+{
+  "schemaVersion": "2.6.0",
+  "title": "Reviewing a staged rollout",
+  "lead": "A synthetic rollout compares held steps with interpolation between the same authored cues.",
+  "changes": ["Stage the rollout at 25%.", "Expand to 75% and hold the final value."],
+  "references": [
+    {
+      "label": "Scenario",
+      "value": "Synthetic staged rollout"
+    },
+    {
+      "label": "Progress",
+      "value": "Illustrative cues, not deployment telemetry"
+    }
+  ],
+  "sections": [
+    {
+      "id": "rollout-notes",
+      "type": "contracts",
+      "title": "Rollout rules",
+      "reason": "Read the explicit synthetic stage gates.",
+      "contracts": [
+        {
+          "id": "cohort",
+          "title": "Cohort limits",
+          "spec": "The first cue sets 25%. The next cue sets 75%; hold it to the end.",
+          "summary": "The step and linear examples use the same cue values."
+        }
+      ]
+    }
+  ],
+  "story": {
+    "stops": [
+      {
+        "section": "rollout-notes",
+        "title": "Rollout rules",
+        "takeaway": "Read the explicit synthetic stage gates.",
+        "inspections": [
+          {
+            "section": "rollout-notes",
+            "label": "Inspect rollout rules"
+          }
+        ]
+      }
+    ]
+  },
+  "animatedOverview": {
+    "title": "Staged rollout overview",
+    "durationMs": 24000,
+    "layout": "stacked",
+    "chapters": [
+      {
+        "id": "stage",
+        "atMs": 0,
+        "title": "Stage rollout",
+        "text": "Both meters start at the same authored 25% cue."
+      },
+      {
+        "id": "expand",
+        "atMs": 12000,
+        "title": "Expand rollout",
+        "text": "Both meters reach the same authored 75% cue."
+      },
+      {
+        "id": "hold",
+        "atMs": 18000,
+        "title": "Hold rollout",
+        "text": "No later cue changes either value."
+      }
+    ],
+    "tracks": [
+      {
+        "id": "phases",
+        "type": "state",
+        "values": [
+          {
+            "id": "staged",
+            "label": "Staged",
+            "text": "Hold the initial cohort."
+          },
+          {
+            "id": "expanded",
+            "label": "Expanded",
+            "tone": "accent",
+            "text": "Admit the second cohort."
+          },
+          {
+            "id": "held",
+            "label": "Held",
+            "tone": "success",
+            "text": "Keep the stated scope."
+          }
+        ],
+        "cues": [
+          {
+            "atMs": 0,
+            "value": "staged"
+          },
+          {
+            "atMs": 12000,
+            "value": "expanded"
+          },
+          {
+            "atMs": 18000,
+            "value": "held"
+          }
+        ]
+      },
+      {
+        "id": "step",
+        "type": "progress",
+        "interpolation": "step",
+        "cues": [
+          {
+            "atMs": 0,
+            "percent": 25
+          },
+          {
+            "atMs": 12000,
+            "percent": 75
+          }
+        ]
+      },
+      {
+        "id": "linear",
+        "type": "progress",
+        "interpolation": "linear",
+        "cues": [
+          {
+            "atMs": 0,
+            "percent": 25
+          },
+          {
+            "atMs": 12000,
+            "percent": 75
+          }
+        ]
+      }
+    ],
+    "blocks": [
+      {
+        "id": "bands",
+        "type": "milestones",
+        "track": "phases",
+        "label": "Rollout bands",
+        "variant": "bands"
+      },
+      {
+        "id": "strip",
+        "type": "milestones",
+        "track": "phases",
+        "label": "Rollout steps",
+        "variant": "strip"
+      },
+      {
+        "id": "step-progress",
+        "type": "status",
+        "track": "phases",
+        "label": "Step progress",
+        "progressTrack": "step"
+      },
+      {
+        "id": "linear-progress",
+        "type": "status",
+        "track": "phases",
+        "label": "Linear progress",
+        "progressTrack": "linear"
+      }
+    ]
+  }
+}

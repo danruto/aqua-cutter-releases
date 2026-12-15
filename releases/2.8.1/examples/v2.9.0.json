@@ -1,0 +1,1155 @@
+{
+  "schemaVersion": "2.9.0",
+  "title": "Reserve a shelf before promising pickup",
+  "lead": "A pickup notice now means a shelf was reserved. Failed reservations leave neither a promise nor a delivery job.",
+  "changes": [
+    "Write a pickup notice only for a committed reservation.",
+    "Keep receipt, reservation and delivery distinct.",
+    "Retry delivery with the same notice ID."
+  ],
+  "references": [
+    {
+      "label": "Change set",
+      "value": "Synthetic library pickup review"
+    },
+    {
+      "label": "Source",
+      "value": "Illustrative excerpts, architecture and cases, not observed execution."
+    }
+  ],
+  "sections": [
+    {
+      "id": "intake-route",
+      "type": "story-figure",
+      "title": "Only reservations become promises",
+      "reason": "Follow a pickup request through the reservation boundary.",
+      "figure": {
+        "id": "intake-route",
+        "kind": "flow",
+        "title": "Only reservations become promises",
+        "claim": "Follow a pickup request through the reservation boundary.",
+        "description": "Follow a pickup request through the reservation boundary.",
+        "qualification": "Illustrative pickup workflow. No service or test was run.",
+        "references": [
+          {
+            "label": "Basis",
+            "value": "Synthetic design example"
+          }
+        ],
+        "places": [
+          {
+            "id": "request",
+            "label": "Pickup request"
+          },
+          {
+            "id": "reserve",
+            "label": "Reserve a shelf"
+          },
+          {
+            "id": "outbox",
+            "label": "Pickup outbox"
+          },
+          {
+            "id": "defer",
+            "label": "Return without a promise"
+          }
+        ],
+        "links": [
+          {
+            "id": "check",
+            "from": "request",
+            "to": "reserve",
+            "label": "Check capacity"
+          },
+          {
+            "id": "commit",
+            "from": "reserve",
+            "to": "outbox",
+            "label": "Reserved → record notice"
+          },
+          {
+            "id": "retry",
+            "from": "reserve",
+            "to": "defer",
+            "label": "Full → defer"
+          }
+        ],
+        "tokens": [
+          {
+            "id": "map",
+            "label": "Map order"
+          },
+          {
+            "id": "atlas",
+            "label": "Atlas order"
+          }
+        ],
+        "beats": [
+          {
+            "id": "received",
+            "title": "Two pickups arrive",
+            "explanation": "Both requests reach the same entrance.",
+            "positions": [
+              {
+                "token": "map",
+                "at": "request"
+              },
+              {
+                "token": "atlas",
+                "at": "request"
+              }
+            ]
+          },
+          {
+            "id": "checking",
+            "title": "Capacity decides",
+            "explanation": "The API attempts a reservation before any notice.",
+            "positions": [
+              {
+                "token": "map",
+                "at": "reserve",
+                "via": "check"
+              },
+              {
+                "token": "atlas",
+                "at": "reserve",
+                "via": "check"
+              }
+            ]
+          },
+          {
+            "id": "decide",
+            "title": "Only one notice is recorded",
+            "explanation": "The map has a shelf. The atlas request must wait.",
+            "positions": [
+              {
+                "token": "map",
+                "at": "outbox",
+                "via": "commit"
+              },
+              {
+                "token": "atlas",
+                "at": "defer",
+                "via": "retry"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "pickup-promise",
+      "type": "contracts",
+      "title": "The public pickup promise",
+      "reason": "The response stops conflating receipt with a reservation.",
+      "contracts": [
+        {
+          "id": "receipt",
+          "title": "Pickup receipt",
+          "kind": "HTTP",
+          "summary": "A receipt confirms the request arrived. A separate notice confirms a shelf is reserved.",
+          "provenance": ["api/pickup.yaml · illustrative revision"],
+          "spec": "POST /pickups\r\n202 Accepted\r\n{\"status\":\"received\",\"notice\":\"pending\"}"
+        },
+        {
+          "id": "notice",
+          "title": "Pickup notice",
+          "kind": "Event",
+          "summary": "Tell the reader their pickup is ready only after a shelf is reserved.",
+          "provenance": ["events/pickup-ready.json · illustrative revision"],
+          "spec": "{\"type\":\"PickupReady\",\"reservation\":\"shelf-reservation-id\"}"
+        }
+      ]
+    },
+    {
+      "id": "atomic-write",
+      "type": "code-lens",
+      "title": "Reservation and notice share a commit",
+      "reason": "The outbox row uses the same transaction as the shelf reservation.",
+      "initialHunk": "publish-worker",
+      "entries": [
+        {
+          "id": "publish-worker",
+          "title": "The worker publishes only committed rows",
+          "file": "src/dispatch/pickup.ts",
+          "oldStart": 42,
+          "newStart": 42,
+          "why": "The worker now receives a reservation reference, not a raw intake request.",
+          "hunk": "-await sender.send(request);\r\n+await sender.send(notice.reservationId);"
+        },
+        {
+          "id": "reservation-write",
+          "title": "Write the notice after the reservation",
+          "file": "src/pickups/reserve.ts",
+          "oldStart": 112,
+          "newStart": 116,
+          "why": "A failed reservation returns before the outbox write. A committed notice always carries the reserved shelf ID.",
+          "hunk": " return db.transaction(async (tx) => {\r\n-  await tx.outbox.add(request);\r\n   const shelf = await reserve(tx, item);\r\n+  if (!shelf) return deferred;\r\n+  await queueNotice(tx, shelf.id);\r\n   return received;\r\n });",
+          "references": ["Pickup notice", "Acceptance policy"]
+        }
+      ],
+      "coverage": {
+        "total": 3,
+        "omitted": [
+          {
+            "label": "Snapshot update",
+            "count": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "pickup-cases",
+      "type": "decision-table",
+      "title": "Try the authored pickup cases",
+      "reason": "This table records decisions. It does not evaluate a request.",
+      "tables": [
+        {
+          "id": "retry",
+          "title": "Delivery retries",
+          "policy": "unique",
+          "conditions": [
+            {
+              "id": "delivery",
+              "label": "Delivery state"
+            }
+          ],
+          "rules": [
+            {
+              "id": "acknowledged",
+              "title": "Delivery acknowledged",
+              "cells": [
+                {
+                  "kind": "literal",
+                  "text": "acknowledged"
+                }
+              ],
+              "result": {
+                "outcome": "Mark notice delivered",
+                "reason": "The attempt was confirmed.",
+                "allowed": ["Close the existing notice."],
+                "prohibited": ["Send a second notice."]
+              }
+            }
+          ],
+          "unmatched": {
+            "outcome": "Keep notice pending",
+            "reason": "No acknowledgement is supplied.",
+            "allowed": ["Retain the same notice ID."],
+            "prohibited": ["Create another pickup promise."]
+          },
+          "cases": [
+            {
+              "id": "pending",
+              "title": "Awaiting response",
+              "cells": [
+                {
+                  "kind": "unknown"
+                }
+              ],
+              "matches": [],
+              "explanation": "A missing reply is not a successful delivery."
+            }
+          ]
+        },
+        {
+          "id": "admission",
+          "title": "Acceptance policy",
+          "policy": "first-match",
+          "conditions": [
+            {
+              "id": "shelf",
+              "label": "Shelf reservation"
+            }
+          ],
+          "rules": [
+            {
+              "id": "reserved",
+              "title": "Reservation committed",
+              "cells": [
+                {
+                  "kind": "literal",
+                  "text": "reserved"
+                }
+              ],
+              "result": {
+                "outcome": "Record a pickup notice",
+                "reason": "The shelf reservation is part of this commit.",
+                "allowed": ["Write a notice bearing the reservation ID."],
+                "prohibited": ["Publish before the transaction commits."]
+              }
+            },
+            {
+              "id": "full",
+              "title": "No free shelf",
+              "cells": [
+                {
+                  "kind": "literal",
+                  "text": "full"
+                }
+              ],
+              "result": {
+                "outcome": "Defer pickup",
+                "reason": "There is no place to hold the item.",
+                "allowed": ["Return a retryable receipt."],
+                "prohibited": ["Promise pickup.", "Enqueue a notice."]
+              }
+            }
+          ],
+          "unmatched": {
+            "outcome": "No pickup promise",
+            "reason": "No rule was selected for the supplied capacity state.",
+            "allowed": ["Return the pending receipt."],
+            "prohibited": ["Treat unknown capacity as reserved.", "Enqueue a notice."]
+          },
+          "cases": [
+            {
+              "id": "reserved-case",
+              "title": "Shelf reserved",
+              "cells": [
+                {
+                  "kind": "literal",
+                  "text": "reserved"
+                }
+              ],
+              "matches": ["reserved"],
+              "selectedRule": "reserved",
+              "explanation": "The transaction records both the shelf and the notice."
+            },
+            {
+              "id": "full-case",
+              "title": "Shelf full",
+              "cells": [
+                {
+                  "kind": "literal",
+                  "text": "full"
+                }
+              ],
+              "matches": ["full"],
+              "selectedRule": "full",
+              "explanation": "No shelf could be held. A caller can try again."
+            },
+            {
+              "id": "unknown-case",
+              "title": "Capacity not known",
+              "cells": [
+                {
+                  "kind": "unknown"
+                }
+              ],
+              "matches": [],
+              "explanation": "The fixture supplies no capacity result. The unmatched outcome applies."
+            }
+          ],
+          "initialCase": "full-case"
+        }
+      ],
+      "initialTable": "retry"
+    },
+    {
+      "id": "notice-queue",
+      "type": "story-figure",
+      "title": "Retries keep the same three notices",
+      "reason": "A sender retry never allocates a second shelf.",
+      "figure": {
+        "id": "notice-queue",
+        "kind": "queue",
+        "title": "Retries keep the same three notices",
+        "claim": "A sender retry never allocates a second shelf.",
+        "description": "A sender retry never allocates a second shelf.",
+        "qualification": "Illustrative pickup workflow. No service or test was run.",
+        "references": [
+          {
+            "label": "Basis",
+            "value": "Synthetic design example"
+          }
+        ],
+        "tasks": [
+          {
+            "id": "map",
+            "label": "Map notice"
+          },
+          {
+            "id": "chart",
+            "label": "Chart notice"
+          },
+          {
+            "id": "guide",
+            "label": "Guide notice"
+          }
+        ],
+        "workers": [
+          {
+            "id": "primary",
+            "label": "Primary sender"
+          },
+          {
+            "id": "spare",
+            "label": "Reserve sender"
+          }
+        ],
+        "beats": [
+          {
+            "id": "queued",
+            "title": "Three committed notices",
+            "explanation": "Only the committed rows are visible to the senders.",
+            "available": ["primary"],
+            "positions": [
+              {
+                "task": "map",
+                "state": "waiting"
+              },
+              {
+                "task": "chart",
+                "state": "waiting"
+              },
+              {
+                "task": "guide",
+                "state": "waiting"
+              }
+            ]
+          },
+          {
+            "id": "handover",
+            "title": "The reserve sender joins",
+            "explanation": "The guide waits. The other two notices keep their original IDs.",
+            "available": ["primary", "spare"],
+            "positions": [
+              {
+                "task": "map",
+                "state": "running",
+                "worker": "primary"
+              },
+              {
+                "task": "chart",
+                "state": "running",
+                "worker": "spare"
+              },
+              {
+                "task": "guide",
+                "state": "waiting"
+              }
+            ]
+          },
+          {
+            "id": "complete",
+            "title": "Finish the last notice",
+            "explanation": "The supplied example finishes with three distinct deliveries.",
+            "available": ["primary", "spare"],
+            "positions": [
+              {
+                "task": "map",
+                "state": "done"
+              },
+              {
+                "task": "chart",
+                "state": "done"
+              },
+              {
+                "task": "guide",
+                "state": "done"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "pickup-architecture",
+      "type": "c4",
+      "title": "Pickup publication · before and after",
+      "reason": "Compare the old queue-first flow with the new reservation boundary.",
+      "mode": "diff",
+      "levels": [
+        {
+          "id": "pickup-context",
+          "title": "Pickup service context",
+          "altitude": "c1",
+          "drills": [],
+          "before": {
+            "kind": "flowchart",
+            "description": "Before: a pickup notice could be dispatched without a shelf reservation.",
+            "steps": ["Follow the exact links; dashed Proposed links are not operating paths."],
+            "nodeChanges": [],
+            "edgeChanges": [
+              {
+                "edge": {
+                  "from": "Api",
+                  "to": "Outbox",
+                  "label": "Queue request before reserving",
+                  "occurrence": 0
+                },
+                "status": "removed"
+              }
+            ],
+            "source": "flowchart TD\nReader[\"Library reader\"]\nApi[\"Pickup API\"]\nOutbox[\"Pickup outbox\"]\nWorker[\"Notice worker\"]\nMail[\"Mail relay\"]\nReader -->|Request a pickup| Api\nApi -->|Queue request before reserving| Outbox\nOutbox -->|Read pending notice| Worker\nWorker -->|Hand off notice| Mail\nMail -->|Deliver pickup notice| Reader",
+            "alternateViews": {
+              "lanes": [
+                {
+                  "title": "Readers",
+                  "nodes": [
+                    {
+                      "id": "Reader",
+                      "title": "Library reader",
+                      "role": "person",
+                      "technology": "Pickup form",
+                      "description": "Requests a hold and reads the resulting pickup notice."
+                    }
+                  ]
+                },
+                {
+                  "title": "Intake and delivery",
+                  "nodes": [
+                    {
+                      "id": "Api",
+                      "title": "Pickup API",
+                      "role": "system",
+                      "technology": "HTTP",
+                      "description": "Returns a receipt without promising that a pickup is ready."
+                    },
+                    {
+                      "id": "Outbox",
+                      "title": "Pickup outbox",
+                      "role": "queue",
+                      "technology": "Durable rows",
+                      "description": "Keeps committed notices stable across sender retries."
+                    },
+                    {
+                      "id": "Worker",
+                      "title": "Notice worker",
+                      "role": "container",
+                      "technology": "Background job",
+                      "description": "Dispatches a committed notice using its existing identifier."
+                    }
+                  ]
+                },
+                {
+                  "title": "Delivery systems",
+                  "nodes": [
+                    {
+                      "id": "Mail",
+                      "title": "Mail relay",
+                      "role": "external",
+                      "technology": "Delivery API",
+                      "description": "Carries a notice to the reader. A missing reply is not delivery evidence."
+                    }
+                  ]
+                }
+              ],
+              "relationships": [
+                {
+                  "from": "Reader",
+                  "to": "Api",
+                  "label": "Request a pickup",
+                  "protocol": "HTTPS"
+                },
+                {
+                  "from": "Api",
+                  "to": "Outbox",
+                  "label": "Queue request before reserving",
+                  "protocol": "Request"
+                },
+                {
+                  "from": "Outbox",
+                  "to": "Worker",
+                  "label": "Read pending notice",
+                  "protocol": "Poll"
+                },
+                {
+                  "from": "Worker",
+                  "to": "Mail",
+                  "label": "Hand off notice",
+                  "protocol": "HTTPS"
+                },
+                {
+                  "from": "Mail",
+                  "to": "Reader",
+                  "label": "Deliver pickup notice",
+                  "protocol": "Mail"
+                }
+              ],
+              "topics": [
+                {
+                  "title": "Admission",
+                  "takeaway": "An accepted request can enter the outbox immediately.",
+                  "connections": [
+                    {
+                      "from": "Reader",
+                      "to": "Api",
+                      "label": "Request a pickup",
+                      "occurrence": 0
+                    },
+                    {
+                      "from": "Api",
+                      "to": "Outbox",
+                      "label": "Queue request before reserving",
+                      "occurrence": 0
+                    }
+                  ]
+                },
+                {
+                  "title": "Delivery",
+                  "takeaway": "The worker sends what was queued.",
+                  "connections": [
+                    {
+                      "from": "Outbox",
+                      "to": "Worker",
+                      "label": "Read pending notice",
+                      "occurrence": 0
+                    },
+                    {
+                      "from": "Worker",
+                      "to": "Mail",
+                      "label": "Hand off notice",
+                      "occurrence": 0
+                    },
+                    {
+                      "from": "Mail",
+                      "to": "Reader",
+                      "label": "Deliver pickup notice",
+                      "occurrence": 0
+                    }
+                  ]
+                }
+              ],
+              "boundaries": [
+                {
+                  "title": "Pickup service",
+                  "nodes": ["Api", "Outbox", "Worker"]
+                }
+              ],
+              "journeys": [
+                {
+                  "title": "Notice delivery",
+                  "takeaway": "The sender starts with the old outbox row.",
+                  "stops": [
+                    {
+                      "node": "Outbox",
+                      "action": "Read pending work"
+                    },
+                    {
+                      "node": "Worker",
+                      "action": "Hand off to relay"
+                    },
+                    {
+                      "node": "Mail",
+                      "action": "Notify the reader"
+                    },
+                    {
+                      "node": "Reader",
+                      "action": "Read the notice"
+                    }
+                  ],
+                  "connections": [
+                    {
+                      "from": "Outbox",
+                      "to": "Worker",
+                      "label": "Read pending notice",
+                      "occurrence": 0
+                    },
+                    {
+                      "from": "Worker",
+                      "to": "Mail",
+                      "label": "Hand off notice",
+                      "occurrence": 0
+                    },
+                    {
+                      "from": "Mail",
+                      "to": "Reader",
+                      "label": "Deliver pickup notice",
+                      "occurrence": 0
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "after": {
+            "kind": "flowchart",
+            "description": "After: only a reservation can produce a pickup notice.",
+            "steps": ["Follow the exact links; dashed Proposed links are not operating paths."],
+            "nodeChanges": [
+              {
+                "node": "Reserve",
+                "status": "added"
+              },
+              {
+                "node": "Shelf",
+                "status": "added"
+              }
+            ],
+            "edgeChanges": [
+              {
+                "edge": {
+                  "from": "Reserve",
+                  "to": "Outbox",
+                  "label": "Record a pickup notice after the shelf reservation succeeds",
+                  "occurrence": 0
+                },
+                "status": "added"
+              },
+              {
+                "edge": {
+                  "from": "Worker",
+                  "to": "Mail",
+                  "label": "Hand off notice",
+                  "occurrence": 1
+                },
+                "status": "added"
+              }
+            ],
+            "source": "flowchart TD\nReader[\"Library reader\"]\nApi[\"Pickup API\"]\nReserve[\"Reservation gate\"]\nShelf[\"Hold shelf\"]\nOutbox[\"Pickup outbox\"]\nWorker[\"Notice worker\"]\nMail[\"Mail relay\"]\nAudit[\"Receipt audit\"]\nReader -->|Request a pickup| Api\nApi -->|Check capacity| Reserve\nReserve -->|Hold a free shelf| Shelf\nReserve -->|Record a pickup notice after the shelf reservation succeeds| Outbox\nOutbox -->|Read pending notice| Worker\nWorker -->|Hand off notice| Mail\nWorker -->|Hand off notice| Mail\nMail -->|Deliver pickup notice| Reader\nWorker -->|Reconcile the delivery acknowledgement| Audit",
+            "alternateViews": {
+              "lanes": [
+                {
+                  "title": "Readers",
+                  "nodes": [
+                    {
+                      "id": "Reader",
+                      "title": "Library reader",
+                      "role": "person",
+                      "technology": "Pickup form",
+                      "description": "Requests a hold and reads the resulting pickup notice."
+                    }
+                  ]
+                },
+                {
+                  "title": "Admission",
+                  "nodes": [
+                    {
+                      "id": "Api",
+                      "title": "Pickup API",
+                      "role": "system",
+                      "technology": "HTTP",
+                      "description": "Returns a receipt without promising that a pickup is ready."
+                    },
+                    {
+                      "id": "Reserve",
+                      "title": "Reservation gate",
+                      "role": "component",
+                      "technology": "Transaction",
+                      "description": "Rejects a full shelf before writing a notice."
+                    },
+                    {
+                      "id": "Shelf",
+                      "title": "Hold shelf",
+                      "role": "store",
+                      "technology": "Inventory",
+                      "description": "Stores the reservation shared by the receipt and the notice."
+                    }
+                  ]
+                },
+                {
+                  "title": "Durable delivery",
+                  "nodes": [
+                    {
+                      "id": "Outbox",
+                      "title": "Pickup outbox",
+                      "role": "queue",
+                      "technology": "Durable rows",
+                      "description": "Keeps committed notices stable across sender retries."
+                    },
+                    {
+                      "id": "Worker",
+                      "title": "Notice worker",
+                      "role": "container",
+                      "technology": "Background job",
+                      "description": "Dispatches a committed notice using its existing identifier."
+                    }
+                  ]
+                },
+                {
+                  "title": "Other systems",
+                  "nodes": [
+                    {
+                      "id": "Mail",
+                      "title": "Mail relay",
+                      "role": "external",
+                      "technology": "Delivery API",
+                      "description": "Carries a notice to the reader. A missing reply is not delivery evidence."
+                    },
+                    {
+                      "id": "Audit",
+                      "title": "Receipt audit",
+                      "role": "dependency",
+                      "technology": "Audit sink",
+                      "description": "Optional follow-up: reconcile duplicate acknowledgements."
+                    }
+                  ]
+                }
+              ],
+              "relationships": [
+                {
+                  "from": "Reader",
+                  "to": "Api",
+                  "label": "Request a pickup",
+                  "protocol": "HTTPS"
+                },
+                {
+                  "from": "Api",
+                  "to": "Reserve",
+                  "label": "Check capacity",
+                  "protocol": "Internal call"
+                },
+                {
+                  "from": "Reserve",
+                  "to": "Shelf",
+                  "label": "Hold a free shelf",
+                  "protocol": "Transaction"
+                },
+                {
+                  "from": "Reserve",
+                  "to": "Outbox",
+                  "label": "Record a pickup notice after the shelf reservation succeeds",
+                  "protocol": "Transaction",
+                  "shortLabel": "Record committed notice"
+                },
+                {
+                  "from": "Outbox",
+                  "to": "Worker",
+                  "label": "Read pending notice",
+                  "protocol": "Poll"
+                },
+                {
+                  "from": "Worker",
+                  "to": "Mail",
+                  "label": "Hand off notice",
+                  "protocol": "HTTPS"
+                },
+                {
+                  "from": "Worker",
+                  "to": "Mail",
+                  "label": "Hand off notice",
+                  "protocol": "HTTPS"
+                },
+                {
+                  "from": "Mail",
+                  "to": "Reader",
+                  "label": "Deliver pickup notice",
+                  "protocol": "Mail"
+                },
+                {
+                  "from": "Worker",
+                  "to": "Audit",
+                  "label": "Reconcile the delivery acknowledgement",
+                  "protocol": "Audit event",
+                  "shortLabel": "Reconcile acknowledgement",
+                  "proposed": true
+                }
+              ],
+              "topics": [
+                {
+                  "title": "Admission",
+                  "takeaway": "The shelf and the notice are recorded together.",
+                  "connections": [
+                    {
+                      "from": "Reader",
+                      "to": "Api",
+                      "label": "Request a pickup",
+                      "occurrence": 0
+                    },
+                    {
+                      "from": "Api",
+                      "to": "Reserve",
+                      "label": "Check capacity",
+                      "occurrence": 0
+                    },
+                    {
+                      "from": "Reserve",
+                      "to": "Shelf",
+                      "label": "Hold a free shelf",
+                      "occurrence": 0
+                    },
+                    {
+                      "from": "Reserve",
+                      "to": "Outbox",
+                      "label": "Record a pickup notice after the shelf reservation succeeds",
+                      "occurrence": 0
+                    }
+                  ]
+                },
+                {
+                  "title": "Delivery",
+                  "takeaway": "Both handoff occurrences stay independently inspectable.",
+                  "connections": [
+                    {
+                      "from": "Outbox",
+                      "to": "Worker",
+                      "label": "Read pending notice",
+                      "occurrence": 0
+                    },
+                    {
+                      "from": "Worker",
+                      "to": "Mail",
+                      "label": "Hand off notice",
+                      "occurrence": 0
+                    },
+                    {
+                      "from": "Worker",
+                      "to": "Mail",
+                      "label": "Hand off notice",
+                      "occurrence": 1
+                    },
+                    {
+                      "from": "Mail",
+                      "to": "Reader",
+                      "label": "Deliver pickup notice",
+                      "occurrence": 0
+                    }
+                  ]
+                },
+                {
+                  "title": "Follow-up proposal",
+                  "takeaway": "Acknowledgement reconciliation is proposed, not part of admission.",
+                  "connections": [
+                    {
+                      "from": "Worker",
+                      "to": "Audit",
+                      "label": "Reconcile the delivery acknowledgement",
+                      "occurrence": 0
+                    }
+                  ]
+                }
+              ],
+              "boundaries": [
+                {
+                  "title": "Pickup service",
+                  "nodes": ["Api", "Reserve", "Shelf", "Outbox", "Worker"]
+                },
+                {
+                  "title": "Same transaction",
+                  "nodes": ["Reserve", "Shelf", "Outbox"]
+                }
+              ],
+              "journeys": [
+                {
+                  "title": "Notice delivery",
+                  "takeaway": "Read the committed row, hand off and receive the notice.",
+                  "stops": [
+                    {
+                      "node": "Outbox",
+                      "action": "Read the committed pickup"
+                    },
+                    {
+                      "node": "Worker",
+                      "action": "Hand off to relay"
+                    },
+                    {
+                      "node": "Mail",
+                      "action": "Notify the reader"
+                    },
+                    {
+                      "node": "Reader",
+                      "action": "Read the notice"
+                    }
+                  ],
+                  "connections": [
+                    {
+                      "from": "Outbox",
+                      "to": "Worker",
+                      "label": "Read pending notice",
+                      "occurrence": 0
+                    },
+                    {
+                      "from": "Worker",
+                      "to": "Mail",
+                      "label": "Hand off notice",
+                      "occurrence": 0
+                    },
+                    {
+                      "from": "Mail",
+                      "to": "Reader",
+                      "label": "Deliver pickup notice",
+                      "occurrence": 0
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "story": {
+    "stops": [
+      {
+        "section": "intake-route",
+        "title": "Follow two pickup requests",
+        "takeaway": "The map gets a shelf. The atlas request stops without a notice.",
+        "visual": {
+          "type": "figure",
+          "label": "Transit · the reservation fork",
+          "section": "intake-route"
+        },
+        "inspections": [
+          {
+            "section": "intake-route",
+            "label": "Inspect the route"
+          }
+        ]
+      },
+      {
+        "section": "pickup-promise",
+        "title": "Change the promise",
+        "takeaway": "Acceptance is a receipt, not permission to promise pickup.",
+        "visual": {
+          "type": "redline",
+          "label": "Redline · pickup contract",
+          "before": "Tell the reader their pickup is ready when the request is accepted.",
+          "after": "Tell the reader their pickup is ready only after a shelf is reserved."
+        },
+        "inspections": [
+          {
+            "section": "pickup-promise",
+            "label": "Inspect the contract"
+          }
+        ]
+      },
+      {
+        "section": "atomic-write",
+        "title": "Make the order visible in code",
+        "takeaway": "No shelf, no outbox row. Both writes share the same commit.",
+        "visual": {
+          "type": "spotlight",
+          "label": "Spotlight · reservation write",
+          "hunk": "reservation-write",
+          "firstRow": 2,
+          "lastRow": 5
+        },
+        "inspections": [
+          {
+            "section": "atomic-write",
+            "label": "Inspect complete hunk"
+          },
+          {
+            "section": "pickup-promise",
+            "label": "Read the pickup contract"
+          }
+        ]
+      },
+      {
+        "section": "pickup-cases",
+        "title": "Try the not-ready cases",
+        "takeaway": "The fixture never converts unknown capacity into a pickup promise.",
+        "visual": {
+          "type": "sandbox",
+          "label": "Sandbox · supplied decisions",
+          "table": "admission",
+          "initialCase": "reserved-case"
+        },
+        "inspections": [
+          {
+            "section": "pickup-cases",
+            "label": "Inspect selected case"
+          },
+          {
+            "section": "atomic-write",
+            "label": "Read the reservation write"
+          }
+        ]
+      },
+      {
+        "section": "notice-queue",
+        "title": "Keep notice identity through delivery",
+        "takeaway": "Three committed records stay three notices as another sender joins.",
+        "visual": {
+          "type": "figure",
+          "label": "Machine · delivery queue",
+          "section": "notice-queue"
+        },
+        "inspections": [
+          {
+            "section": "notice-queue",
+            "label": "Inspect the notice queue"
+          }
+        ]
+      }
+    ]
+  },
+  "animatedOverview": {
+    "title": "One promise, three checkpoints",
+    "layout": "composed",
+    "frame": "top",
+    "stage": ["pickup-time"],
+    "blocks": [
+      {
+        "id": "pickup-time",
+        "type": "timeline",
+        "title": "The order of a successful pickup notice",
+        "axis": {
+          "start": 0,
+          "end": 4,
+          "format": "ordinal",
+          "note": "Illustrative order · not elapsed time"
+        },
+        "markers": [
+          {
+            "id": "request",
+            "at": 0,
+            "label": "Request received",
+            "kind": "event"
+          },
+          {
+            "id": "record",
+            "at": 1.7,
+            "label": "Reservation commits",
+            "kind": "event",
+            "tone": "success",
+            "appear": "reserve"
+          },
+          {
+            "id": "notice",
+            "at": 3.4,
+            "label": "Notice sent",
+            "kind": "event",
+            "tone": "success",
+            "appear": "notify"
+          }
+        ],
+        "spans": [
+          {
+            "id": "no-promise",
+            "start": 0,
+            "end": 1.7,
+            "label": "No pickup promise",
+            "tone": "warning"
+          }
+        ],
+        "now": {
+          "intake": 0,
+          "reserve": 1.7,
+          "notify": 3.4
+        },
+        "nowLabel": {
+          "intake": "Receipt only",
+          "reserve": "Reserved",
+          "notify": "Notice sent"
+        }
+      }
+    ],
+    "chapters": [
+      {
+        "id": "intake",
+        "title": "A receipt is not a pickup promise",
+        "text": "The request arrives. The reader has a receipt, but no shelf is promised.",
+        "focus": "pickup-time",
+        "mark": ["request"]
+      },
+      {
+        "id": "reserve",
+        "title": "Reserve first, record together",
+        "text": "Commit the shelf and the notice in one transaction. A full shelf leaves no notice behind.",
+        "focus": "pickup-time",
+        "mark": ["record"]
+      },
+      {
+        "id": "notify",
+        "title": "Send only the committed notice",
+        "text": "The sender can retry the notice without reserving a second shelf.",
+        "focus": "pickup-time",
+        "mark": ["notice"]
+      }
+    ]
+  }
+}
