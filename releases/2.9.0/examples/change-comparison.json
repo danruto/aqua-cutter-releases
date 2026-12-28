@@ -1,0 +1,292 @@
+{
+  "schemaVersion": "2.10.0",
+  "title": "Replace the cache with a queue",
+  "lead": "In this synthetic example, two services share the new queue. Only one used the cache.",
+  "changes": [
+    "Remove the cache — api loses its link to legacy-cache.",
+    "Change the language — api switches from Python to Rust.",
+    "Rename billing — payments keeps its link from api.",
+    "Add the queue — api and payments both connect to it."
+  ],
+  "references": [
+    {
+      "label": "Source",
+      "value": "Synthetic cache replacement"
+    }
+  ],
+  "sections": [
+    {
+      "id": "replace-cache",
+      "type": "change-comparison",
+      "title": "Replace the cache",
+      "reason": "Synthetic example. No real service is described.",
+      "cards": [
+        {
+          "id": "web",
+          "kind": "service",
+          "before": {
+            "title": "web",
+            "detail": "TypeScript"
+          },
+          "after": {
+            "title": "web",
+            "detail": "TypeScript"
+          }
+        },
+        {
+          "id": "api",
+          "kind": "service",
+          "before": {
+            "title": "api",
+            "detail": "Python"
+          },
+          "after": {
+            "title": "api",
+            "detail": "Rust"
+          }
+        },
+        {
+          "id": "auth",
+          "kind": "service",
+          "before": {
+            "title": "auth",
+            "detail": "Go"
+          },
+          "after": {
+            "title": "auth",
+            "detail": "Go"
+          }
+        },
+        {
+          "id": "billing",
+          "kind": "service",
+          "before": {
+            "title": "billing",
+            "detail": "Ruby"
+          },
+          "after": {
+            "title": "payments",
+            "detail": "Ruby"
+          }
+        },
+        {
+          "id": "legacy-cache",
+          "kind": "service",
+          "before": {
+            "title": "legacy-cache",
+            "detail": "Java"
+          }
+        },
+        {
+          "id": "queue",
+          "kind": "service",
+          "after": {
+            "title": "queue",
+            "detail": "Go"
+          }
+        }
+      ],
+      "links": [
+        {
+          "id": "web-api",
+          "from": "web",
+          "to": "api",
+          "in": "both"
+        },
+        {
+          "id": "api-auth",
+          "from": "api",
+          "to": "auth",
+          "in": "both"
+        },
+        {
+          "id": "api-billing",
+          "from": "api",
+          "to": "billing",
+          "in": "both"
+        },
+        {
+          "id": "api-cache",
+          "from": "api",
+          "to": "legacy-cache",
+          "in": "before"
+        },
+        {
+          "id": "api-queue",
+          "from": "api",
+          "to": "queue",
+          "in": "after"
+        },
+        {
+          "id": "billing-queue",
+          "from": "billing",
+          "to": "queue",
+          "in": "after"
+        }
+      ],
+      "layouts": {
+        "before": [
+          [
+            "web"
+          ],
+          [
+            "api"
+          ],
+          [
+            "auth",
+            "billing",
+            "legacy-cache"
+          ]
+        ],
+        "after": [
+          [
+            "web"
+          ],
+          [
+            "api"
+          ],
+          [
+            "auth",
+            "billing"
+          ],
+          [
+            "queue"
+          ]
+        ],
+        "combined": [
+          [
+            "web"
+          ],
+          [
+            "api"
+          ],
+          [
+            "auth",
+            "billing",
+            "legacy-cache"
+          ],
+          [
+            "queue"
+          ]
+        ]
+      },
+      "steps": [
+        {
+          "kind": "remove",
+          "title": "Remove legacy-cache",
+          "text": "Its link leaves first, then the card, then the gap closes.",
+          "cards": [
+            "legacy-cache"
+          ],
+          "links": [
+            "api-cache"
+          ],
+          "move": true
+        },
+        {
+          "kind": "change",
+          "title": "Restructure",
+          "text": "api moves from Python to Rust. billing is renamed payments: same card, same link.",
+          "cards": [
+            "api",
+            "billing"
+          ]
+        },
+        {
+          "kind": "add",
+          "title": "Add queue",
+          "text": "The card appears in free space, then its two links draw.",
+          "cards": [
+            "queue"
+          ],
+          "links": [
+            "api-queue",
+            "billing-queue"
+          ]
+        }
+      ],
+      "references": [
+        {
+          "label": "Source",
+          "value": "Synthetic example"
+        }
+      ]
+    }
+  ],
+  "story": {
+    "stops": [
+      {
+        "section": "replace-cache",
+        "title": "Replace the cache",
+        "takeaway": "The queue replaces the cache. Only the billing service keeps its identity under a new name.",
+        "visual": {
+          "type": "figure",
+          "section": "replace-cache",
+          "label": "Replace the cache"
+        },
+        "inspections": [
+          {
+            "section": "replace-cache",
+            "label": "Inspect comparison"
+          }
+        ]
+      }
+    ]
+  },
+  "animatedOverview": {
+    "title": "A synthetic cache replacement",
+    "layout": "composed",
+    "frame": "top",
+    "stage": [
+      "route"
+    ],
+    "blocks": [
+      {
+        "type": "route",
+        "id": "route",
+        "title": "Replace the cache with a queue",
+        "nodes": [
+          {
+            "id": "before",
+            "label": "Before",
+            "lane": 0,
+            "step": 0
+          },
+          {
+            "id": "after",
+            "label": "After",
+            "lane": 0,
+            "step": 1
+          }
+        ],
+        "links": [
+          {
+            "id": "change",
+            "from": "before",
+            "to": "after"
+          }
+        ]
+      }
+    ],
+    "chapters": [
+      {
+        "id": "start",
+        "title": "Before",
+        "text": "Only api connects to the cache.",
+        "focus": "route",
+        "mark": [
+          "before"
+        ]
+      },
+      {
+        "id": "finish",
+        "title": "After",
+        "text": "Both api and payments connect to the queue.",
+        "focus": "route",
+        "mark": [
+          "after"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,979 @@
+{
+  "schemaVersion": "2.10.0",
+  "title": "GitHub triage",
+  "lead": "Choose the facts of a synthetic issue and follow the selected work.",
+  "changes": [
+    "The same rule outcome can lead to different checks.",
+    "A plan needs a fresh answer each time."
+  ],
+  "references": [
+    {
+      "label": "Source",
+      "value": "Synthetic issue and review policy. No real operations."
+    }
+  ],
+  "sections": [
+    {
+      "type": "decision-table",
+      "id": "policy",
+      "title": "Triage policy",
+      "reason": "Compare the declared matches and effects for each case.",
+      "tables": [
+        {
+          "id": "triage",
+          "title": "Issue facts",
+          "policy": "first-match",
+          "conditions": [
+            {
+              "id": "scope",
+              "label": "Scope"
+            },
+            {
+              "id": "coverage",
+              "label": "Coverage"
+            },
+            {
+              "id": "difficulty",
+              "label": "Difficulty"
+            },
+            {
+              "id": "confidence",
+              "label": "Confidence"
+            }
+          ],
+          "rules": [
+            {
+              "id": "r1",
+              "title": "R1",
+              "cells": [
+                {
+                  "kind": "any"
+                },
+                {
+                  "kind": "any"
+                },
+                {
+                  "kind": "any"
+                },
+                {
+                  "kind": "literal",
+                  "text": "Low"
+                }
+              ],
+              "result": {
+                "outcome": "Ask",
+                "reason": "Confidence is low.",
+                "allowed": ["Ask for evidence"],
+                "prohibited": ["Edit"]
+              }
+            },
+            {
+              "id": "r2",
+              "title": "R2",
+              "cells": [
+                {
+                  "kind": "literal",
+                  "text": "Sharing"
+                },
+                {
+                  "kind": "any"
+                },
+                {
+                  "kind": "literal",
+                  "text": "Hard"
+                },
+                {
+                  "kind": "any"
+                }
+              ],
+              "result": {
+                "outcome": "Plan",
+                "reason": "Sharing is sensitive.",
+                "allowed": ["Write a plan"],
+                "prohibited": ["Edit without approval"]
+              }
+            },
+            {
+              "id": "r3",
+              "title": "R3",
+              "cells": [
+                {
+                  "kind": "literal",
+                  "text": "Behaviour"
+                },
+                {
+                  "kind": "literal",
+                  "text": "Missing"
+                },
+                {
+                  "kind": "any"
+                },
+                {
+                  "kind": "any"
+                }
+              ],
+              "result": {
+                "outcome": "Test first",
+                "reason": "The failure has no regression test.",
+                "allowed": ["Add a regression test"],
+                "prohibited": ["Skip reproduction"]
+              }
+            },
+            {
+              "id": "r4",
+              "title": "R4",
+              "cells": [
+                {
+                  "kind": "literal",
+                  "text": "Prose"
+                },
+                {
+                  "kind": "any"
+                },
+                {
+                  "kind": "any"
+                },
+                {
+                  "kind": "any"
+                }
+              ],
+              "result": {
+                "outcome": "Direct",
+                "reason": "Only the wording changes.",
+                "allowed": ["Edit prose"],
+                "prohibited": ["Change behaviour"]
+              }
+            },
+            {
+              "id": "r5",
+              "title": "R5",
+              "cells": [
+                {
+                  "kind": "literal",
+                  "text": "Behaviour"
+                },
+                {
+                  "kind": "literal",
+                  "text": "Covered"
+                },
+                {
+                  "kind": "any"
+                },
+                {
+                  "kind": "any"
+                }
+              ],
+              "result": {
+                "outcome": "Direct",
+                "reason": "The suffix test already fails on this bug.",
+                "allowed": ["Run the baseline"],
+                "prohibited": ["Duplicate the test"]
+              }
+            }
+          ],
+          "unmatched": {
+            "outcome": "Ask",
+            "reason": "No authored rule matches.",
+            "allowed": [],
+            "prohibited": ["Edit"]
+          },
+          "initialCase": "bug",
+          "cases": [
+            {
+              "id": "docs",
+              "title": "Wording only",
+              "cells": [
+                {
+                  "kind": "literal",
+                  "text": "Prose"
+                },
+                {
+                  "kind": "literal",
+                  "text": "None"
+                },
+                {
+                  "kind": "literal",
+                  "text": "Easy"
+                },
+                {
+                  "kind": "literal",
+                  "text": "High"
+                }
+              ],
+              "matches": ["r4"],
+              "explanation": "Edit the prose directly.",
+              "selectedRule": "r4"
+            },
+            {
+              "id": "bug",
+              "title": "Wrong suffix · missing test",
+              "cells": [
+                {
+                  "kind": "literal",
+                  "text": "Behaviour"
+                },
+                {
+                  "kind": "literal",
+                  "text": "Missing"
+                },
+                {
+                  "kind": "literal",
+                  "text": "Easy"
+                },
+                {
+                  "kind": "literal",
+                  "text": "High"
+                }
+              ],
+              "matches": ["r3"],
+              "explanation": "Reproduce the bug even if the issue says “No new test”.",
+              "selectedRule": "r3"
+            },
+            {
+              "id": "covered",
+              "title": "Wrong suffix · existing test",
+              "cells": [
+                {
+                  "kind": "literal",
+                  "text": "Behaviour"
+                },
+                {
+                  "kind": "literal",
+                  "text": "Covered"
+                },
+                {
+                  "kind": "literal",
+                  "text": "Easy"
+                },
+                {
+                  "kind": "literal",
+                  "text": "High"
+                }
+              ],
+              "matches": ["r5"],
+              "explanation": "Run it before editing.",
+              "selectedRule": "r5"
+            },
+            {
+              "id": "sensitive",
+              "title": "Sensitive sharing change",
+              "cells": [
+                {
+                  "kind": "literal",
+                  "text": "Sharing"
+                },
+                {
+                  "kind": "literal",
+                  "text": "None"
+                },
+                {
+                  "kind": "literal",
+                  "text": "Hard"
+                },
+                {
+                  "kind": "literal",
+                  "text": "High"
+                }
+              ],
+              "matches": ["r2"],
+              "explanation": "Request approval before editing.",
+              "selectedRule": "r2"
+            },
+            {
+              "id": "unclear",
+              "title": "Unclear criteria",
+              "cells": [
+                {
+                  "kind": "literal",
+                  "text": "Unclear"
+                },
+                {
+                  "kind": "literal",
+                  "text": "None"
+                },
+                {
+                  "kind": "literal",
+                  "text": "Hard"
+                },
+                {
+                  "kind": "literal",
+                  "text": "Low"
+                }
+              ],
+              "matches": ["r1"],
+              "explanation": "Ask what a correct export looks like.",
+              "selectedRule": "r1"
+            },
+            {
+              "id": "bug-low",
+              "title": "Wrong suffix · low confidence",
+              "cells": [
+                {
+                  "kind": "literal",
+                  "text": "Behaviour"
+                },
+                {
+                  "kind": "literal",
+                  "text": "Missing"
+                },
+                {
+                  "kind": "literal",
+                  "text": "Easy"
+                },
+                {
+                  "kind": "literal",
+                  "text": "Low"
+                }
+              ],
+              "matches": ["r1", "r3"],
+              "explanation": "Ask for a sample export.",
+              "selectedRule": "r1"
+            },
+            {
+              "id": "unknown",
+              "title": "Unknown request",
+              "cells": [
+                {
+                  "kind": "literal",
+                  "text": "Unknown"
+                },
+                {
+                  "kind": "literal",
+                  "text": "None"
+                },
+                {
+                  "kind": "literal",
+                  "text": "Easy"
+                },
+                {
+                  "kind": "literal",
+                  "text": "High"
+                }
+              ],
+              "matches": [],
+              "explanation": "Ask for the missing facts."
+            }
+          ]
+        },
+        {
+          "id": "approval",
+          "title": "Owner response",
+          "policy": "unique",
+          "conditions": [
+            {
+              "id": "answer",
+              "label": "Response"
+            }
+          ],
+          "rules": [
+            {
+              "id": "consent",
+              "title": "Approved",
+              "cells": [
+                {
+                  "kind": "literal",
+                  "text": "Approve"
+                }
+              ],
+              "result": {
+                "outcome": "Edit",
+                "reason": "The owner approved this plan.",
+                "allowed": ["Edit", "Verify"],
+                "prohibited": []
+              }
+            },
+            {
+              "id": "pause",
+              "title": "Held",
+              "cells": [
+                {
+                  "kind": "literal",
+                  "text": "Hold"
+                }
+              ],
+              "result": {
+                "outcome": "Stop",
+                "reason": "The owner asked to wait.",
+                "allowed": [],
+                "prohibited": ["Edit"]
+              }
+            }
+          ],
+          "unmatched": {
+            "outcome": "Ask",
+            "reason": "No authored rule matches.",
+            "allowed": [],
+            "prohibited": ["Edit"]
+          },
+          "cases": [
+            {
+              "id": "approve",
+              "title": "Approve",
+              "cells": [
+                {
+                  "kind": "literal",
+                  "text": "Approve"
+                }
+              ],
+              "matches": ["consent"],
+              "explanation": "Apply the approved plan.",
+              "selectedRule": "consent"
+            },
+            {
+              "id": "hold",
+              "title": "Hold",
+              "cells": [
+                {
+                  "kind": "literal",
+                  "text": "Hold"
+                }
+              ],
+              "matches": ["pause"],
+              "explanation": "Leave the request on hold.",
+              "selectedRule": "pause"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "story": {
+    "stops": [
+      {
+        "section": "policy",
+        "title": "Review the policy",
+        "takeaway": "Explore cases without changing the opening.",
+        "visual": {
+          "type": "sandbox",
+          "label": "Compare cases",
+          "table": "triage"
+        },
+        "inspections": [
+          {
+            "section": "policy",
+            "label": "Inspect policy"
+          }
+        ]
+      }
+    ]
+  },
+  "animatedOverview": {
+    "title": "Which work comes next?",
+    "layout": "composed",
+    "frame": "top",
+    "stage": ["route"],
+    "blocks": [
+      {
+        "id": "route",
+        "type": "route",
+        "title": "Request path",
+        "nodes": [
+          {
+            "id": "inbox",
+            "label": "Inbox",
+            "lane": 1,
+            "step": 0,
+            "tag": {
+              "issue": "Active",
+              "inspect": "Completed"
+            },
+            "tone": {
+              "issue": "accent",
+              "inspect": "success"
+            }
+          },
+          {
+            "id": "scope",
+            "label": "Scope",
+            "lane": 1,
+            "step": 1,
+            "tag": {
+              "issue": "Pending",
+              "inspect": "Active",
+              "assess": "Completed"
+            },
+            "tone": {
+              "issue": "neutral",
+              "inspect": "accent",
+              "assess": "success"
+            }
+          },
+          {
+            "id": "estimate",
+            "label": "Estimate",
+            "lane": 1,
+            "step": 2,
+            "tag": {
+              "issue": "Pending",
+              "assess": "Active",
+              "policy-check": "Completed"
+            },
+            "tone": {
+              "issue": "neutral",
+              "assess": "accent",
+              "policy-check": "success"
+            }
+          },
+          {
+            "id": "rules",
+            "label": "Rules",
+            "lane": 1,
+            "step": 3,
+            "tag": {
+              "issue": "Pending",
+              "policy-check": "Active",
+              "direct-edit": "Completed",
+              "red": "Completed",
+              "reuse": "Completed",
+              "ask": "Completed",
+              "plan": "Completed"
+            },
+            "tone": {
+              "issue": "neutral",
+              "policy-check": "accent",
+              "direct-edit": "success",
+              "red": "success",
+              "reuse": "success",
+              "ask": "success",
+              "plan": "success"
+            }
+          },
+          {
+            "id": "direct",
+            "label": "Direct",
+            "lane": 0,
+            "step": 4,
+            "tag": {
+              "issue": "Pending",
+              "direct-edit": "Prose only",
+              "reuse": "Run existing test",
+              "red": "Skipped",
+              "plan": "Skipped",
+              "ask": "Skipped"
+            },
+            "tone": {
+              "issue": "neutral",
+              "direct-edit": "accent",
+              "reuse": "accent",
+              "red": "quiet",
+              "plan": "quiet",
+              "ask": "quiet"
+            }
+          },
+          {
+            "id": "test-first",
+            "label": "Test first",
+            "lane": 1,
+            "step": 4,
+            "tag": {
+              "issue": "Pending",
+              "red": "Reproduce failure",
+              "direct-edit": "Skipped",
+              "reuse": "Skipped",
+              "plan": "Skipped",
+              "ask": "Skipped"
+            },
+            "tone": {
+              "issue": "neutral",
+              "red": "accent",
+              "direct-edit": "quiet",
+              "reuse": "quiet",
+              "plan": "quiet",
+              "ask": "quiet"
+            }
+          },
+          {
+            "id": "plan-first",
+            "label": "Plan",
+            "lane": 2,
+            "step": 4,
+            "tag": {
+              "issue": "Pending",
+              "plan": "Active",
+              "approval": "Completed",
+              "direct-edit": "Skipped",
+              "reuse": "Skipped",
+              "red": "Skipped",
+              "ask": "Skipped"
+            },
+            "tone": {
+              "issue": "neutral",
+              "plan": "accent",
+              "approval": "success",
+              "direct-edit": "quiet",
+              "reuse": "quiet",
+              "red": "quiet",
+              "ask": "quiet"
+            }
+          },
+          {
+            "id": "owner",
+            "label": "Owner",
+            "lane": 2,
+            "step": 5,
+            "tag": {
+              "issue": "Pending",
+              "approval": "Blocked",
+              "approved-edit": "Completed",
+              "direct-edit": "Skipped",
+              "red": "Skipped",
+              "reuse": "Skipped",
+              "ask": "Skipped",
+              "held": "Completed"
+            },
+            "tone": {
+              "issue": "neutral",
+              "approval": "warning",
+              "approved-edit": "success",
+              "direct-edit": "quiet",
+              "red": "quiet",
+              "reuse": "quiet",
+              "ask": "quiet",
+              "held": "success"
+            }
+          },
+          {
+            "id": "implement",
+            "label": "Edit",
+            "lane": 1,
+            "step": 6,
+            "tag": {
+              "issue": "Pending",
+              "edit": "Active",
+              "check": "Completed",
+              "verify": "Completed",
+              "held": "Skipped",
+              "ask": "Skipped",
+              "approved-edit": "Active"
+            },
+            "tone": {
+              "issue": "neutral",
+              "edit": "accent",
+              "check": "success",
+              "verify": "success",
+              "held": "quiet",
+              "ask": "quiet",
+              "approved-edit": "accent"
+            }
+          },
+          {
+            "id": "checks",
+            "label": "Checks",
+            "lane": 1,
+            "step": 7,
+            "tag": {
+              "issue": "Pending",
+              "check": "Active",
+              "verify": "Active",
+              "held": "Skipped",
+              "ask": "Skipped"
+            },
+            "tone": {
+              "issue": "neutral",
+              "check": "accent",
+              "verify": "accent",
+              "held": "quiet",
+              "ask": "quiet"
+            }
+          },
+          {
+            "id": "hold",
+            "label": "Hold",
+            "lane": 2,
+            "step": 6,
+            "tag": {
+              "issue": "Pending",
+              "held": "Blocked",
+              "direct-edit": "Skipped",
+              "red": "Skipped",
+              "reuse": "Skipped",
+              "ask": "Skipped",
+              "approved-edit": "Skipped"
+            },
+            "tone": {
+              "issue": "neutral",
+              "held": "warning",
+              "direct-edit": "quiet",
+              "red": "quiet",
+              "reuse": "quiet",
+              "ask": "quiet",
+              "approved-edit": "quiet"
+            }
+          },
+          {
+            "id": "clarify",
+            "label": "Clarify",
+            "lane": 3,
+            "step": 4,
+            "tag": {
+              "issue": "Pending",
+              "ask": "Blocked",
+              "direct-edit": "Skipped",
+              "reuse": "Skipped",
+              "red": "Skipped",
+              "plan": "Skipped"
+            },
+            "tone": {
+              "issue": "neutral",
+              "ask": "warning",
+              "direct-edit": "quiet",
+              "reuse": "quiet",
+              "red": "quiet",
+              "plan": "quiet"
+            }
+          }
+        ],
+        "links": [
+          {
+            "id": "link-0",
+            "from": "inbox",
+            "to": "scope",
+            "label": "Read",
+            "showLabel": "always"
+          },
+          {
+            "id": "link-1",
+            "from": "scope",
+            "to": "estimate"
+          },
+          {
+            "id": "link-2",
+            "from": "estimate",
+            "to": "rules"
+          },
+          {
+            "id": "link-3",
+            "from": "rules",
+            "to": "direct"
+          },
+          {
+            "id": "link-4",
+            "from": "rules",
+            "to": "test-first"
+          },
+          {
+            "id": "link-5",
+            "from": "rules",
+            "to": "plan-first"
+          },
+          {
+            "id": "link-6",
+            "from": "rules",
+            "to": "clarify"
+          },
+          {
+            "id": "link-7",
+            "from": "direct",
+            "to": "implement"
+          },
+          {
+            "id": "link-8",
+            "from": "test-first",
+            "to": "implement"
+          },
+          {
+            "id": "link-9",
+            "from": "plan-first",
+            "to": "owner"
+          },
+          {
+            "id": "link-10",
+            "from": "owner",
+            "to": "implement"
+          },
+          {
+            "id": "link-11",
+            "from": "owner",
+            "to": "hold"
+          },
+          {
+            "id": "link-12",
+            "from": "implement",
+            "to": "checks"
+          }
+        ],
+        "subjects": [
+          {
+            "id": "work",
+            "label": "Request",
+            "tone": "accent",
+            "at": {
+              "issue": "inbox",
+              "inspect": "scope",
+              "assess": "estimate",
+              "policy-check": "rules",
+              "direct-edit": "direct",
+              "red": "test-first",
+              "reuse": "direct",
+              "edit": "implement",
+              "check": "checks",
+              "plan": "plan-first",
+              "approval": "owner",
+              "approved-edit": "implement",
+              "verify": "checks",
+              "held": "hold",
+              "ask": "clarify"
+            }
+          }
+        ]
+      }
+    ],
+    "chapters": [
+      {
+        "id": "issue",
+        "title": "Read the issue",
+        "text": "A report says that an export has the wrong suffix.",
+        "focus": "route",
+        "mark": ["inbox"]
+      },
+      {
+        "id": "inspect",
+        "title": "Inspect scope",
+        "text": "Which behaviour should change, and what does the suite cover?",
+        "focus": "route",
+        "mark": ["scope"]
+      },
+      {
+        "id": "assess",
+        "title": "Assess the risk",
+        "text": "Estimate difficulty and confidence before choosing the work.",
+        "focus": "route",
+        "mark": ["estimate"]
+      },
+      {
+        "id": "policy-check",
+        "title": "Apply policy",
+        "text": "Which check is needed before the edit?",
+        "focus": "route",
+        "mark": ["rules"],
+        "decision": {
+          "section": "policy",
+          "table": "triage",
+          "mode": "case",
+          "paths": [
+            {
+              "case": "docs",
+              "chapters": ["direct-edit", "edit", "check"]
+            },
+            {
+              "case": "bug",
+              "chapters": ["red", "edit", "check"]
+            },
+            {
+              "case": "covered",
+              "chapters": ["reuse", "edit", "check"]
+            },
+            {
+              "case": "sensitive",
+              "chapters": ["plan", "approval"]
+            },
+            {
+              "case": "unclear",
+              "chapters": ["ask"]
+            },
+            {
+              "case": "bug-low",
+              "chapters": ["ask"]
+            },
+            {
+              "case": "unknown",
+              "chapters": ["ask"]
+            }
+          ]
+        }
+      },
+      {
+        "id": "direct-edit",
+        "title": "Prose only",
+        "text": "Edit the examples without changing export behaviour.",
+        "focus": "route",
+        "mark": ["direct"]
+      },
+      {
+        "id": "red",
+        "title": "Failing test first",
+        "text": "Write a regression test and see it fail on the old build.",
+        "focus": "route",
+        "mark": ["test-first"]
+      },
+      {
+        "id": "reuse",
+        "title": "Run existing test",
+        "text": "Run the failing suffix test before editing. No new test is needed.",
+        "focus": "route",
+        "mark": ["direct"]
+      },
+      {
+        "id": "edit",
+        "title": "Edit",
+        "text": "Make the smallest change for the selected request.",
+        "focus": "route",
+        "mark": ["implement"]
+      },
+      {
+        "id": "check",
+        "title": "Check the change",
+        "text": "Review the diff and check the requested behaviour.",
+        "focus": "route",
+        "mark": ["checks"]
+      },
+      {
+        "id": "plan",
+        "title": "Plan first",
+        "text": "Draft a plan for the permission change. Do not edit yet.",
+        "focus": "route",
+        "mark": ["plan-first"]
+      },
+      {
+        "id": "approval",
+        "title": "Approve this plan?",
+        "text": "The change affects sharing permissions. Only this plan is up for review.",
+        "focus": "route",
+        "mark": ["owner"],
+        "decision": {
+          "section": "policy",
+          "table": "approval",
+          "mode": "prompt",
+          "paths": [
+            {
+              "case": "approve",
+              "chapters": ["approved-edit", "verify"]
+            },
+            {
+              "case": "hold",
+              "chapters": ["held"]
+            }
+          ]
+        }
+      },
+      {
+        "id": "approved-edit",
+        "title": "Approved edit",
+        "text": "Apply only the approved sharing change in this simulation.",
+        "focus": "route",
+        "mark": ["implement"]
+      },
+      {
+        "id": "verify",
+        "title": "Verify permissions",
+        "text": "Check that private exports remain private.",
+        "focus": "route",
+        "mark": ["checks"]
+      },
+      {
+        "id": "held",
+        "title": "On hold",
+        "text": "The owner withheld approval. There is no patch.",
+        "focus": "route",
+        "mark": ["hold"]
+      },
+      {
+        "id": "ask",
+        "title": "Ask a question",
+        "text": "Ask for the missing acceptance criteria before any edit.",
+        "focus": "route",
+        "mark": ["clarify"]
+      }
+    ]
+  }
+}
